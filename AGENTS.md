@@ -44,9 +44,9 @@ The plugin does not export `configs` (no `recommended`, no `all`). Every rule im
 There are two ways to enable rules, and both are functions on the plugin object (and named exports):
 
 - `configure(settings)` enables only the chosen rules.
-- `defaults(overrides?)` enables every plugin rule and every core rule in `coreRules` with its default options. `overrides` changes the options of a rule, or leaves it out with `false`.
+- `defaults(overrides?)` enables every plugin rule, every core rule in `coreRules`, and every `@angular-eslint` rule in `angularEslintRules` with its default options. `overrides` changes the options of a rule, or leaves it out with `false`.
 
-Adding a rule to `rules`, or a core rule to `coreRules`, reaches both automatically. Do not list rule names by hand in either function.
+Adding a rule to `rules`, a core rule to `coreRules`, or an `@angular-eslint` rule to `angularEslintRules` reaches both automatically. Do not list rule names by hand in either function.
 
 ## `configure`
 
@@ -61,6 +61,12 @@ Adding a rule to `rules`, or a core rule to `coreRules`, reaches both automatica
 `configure` and `defaults` also enable ESLint core rules, chosen one by one. A core rule is keyed by its own name and written without a prefix (`'no-nested-ternary': 'error'`). Only add a core rule that fits this project's discipline; do not add one just because it is popular.
 
 To add one, append its name to `coreRules` in `src/core-rules.ts`. The setting type follows from `ESLintRules` (`eslint/rules`): the options are read from its `Linter.RuleEntry<Options>`, so do not write them by hand. A name shared with a plugin rule makes `ConfigureSettings` resolve to `never`, so the clash fails to compile. Then add the rule to the "Core rules" list in `README.md` (outside the generated section, so write it by hand) and cover it in `src/configure.spec.ts` and the smoke test.
+
+### `@angular-eslint` rules
+
+`configure` and `defaults` also enable selected rules from `@angular-eslint/eslint-plugin`, which is a required peer dependency (`^22.0.0`). An `@angular-eslint` rule is keyed in `configure()` and `defaults()` by its full `@angular-eslint/<name>` name. When at least one `@angular-eslint` rule is enabled, the returned config also registers `@angular-eslint` in `plugins` using the plugin object imported from `@angular-eslint/eslint-plugin`, matching what `angular-eslint` configs register so both can be combined without a plugin redefinition error.
+
+To add one, append its name (without the `@angular-eslint/` prefix) to `angularEslintRules` in `src/angular-eslint-rules.ts`. The setting type follows from `typeof angularEslintPlugin.rules`, so a misspelled name fails to compile and option types are never written by hand. Then add the rule to the `@angular-eslint rules` list in `README.md` (outside the generated section, so write it by hand) and cover it in `src/configure.spec.ts` and the smoke test.
 
 ## Commits
 

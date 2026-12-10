@@ -1,5 +1,11 @@
 import { createRequire } from 'node:module';
 import type { Linter } from 'eslint';
+import {
+  ANGULAR_ESLINT_NAMESPACE,
+  angularEslintPlugin,
+  angularEslintRuleKeys,
+  type AngularEslintRuleName,
+} from './angular-eslint-rules.js';
 import { coreRules, type CoreRuleName } from './core-rules.js';
 import { noChangeHooks } from './rules/angular/no-change-hooks.js';
 import { noDeclarableAccessor } from './rules/angular/no-declarable-accessor.js';
@@ -19,6 +25,7 @@ import {
   buildDefaultsConfig,
   type ConfigureSettings,
   type DefaultsOverrides,
+  type ExternalPlugin,
 } from './support/configure.js';
 
 // Resolves the root package.json from both dist/index.js and src/index.ts
@@ -42,26 +49,48 @@ export const rules = {
 
 const meta = { name: 'eslint-plugin-stoic-angular', version: pkg.version, namespace: 'stoic-angular' };
 
+const externalPlugins: readonly ExternalPlugin[] = [
+  {
+    namespace: ANGULAR_ESLINT_NAMESPACE,
+    plugin: angularEslintPlugin,
+    ruleKeys: angularEslintRuleKeys,
+  },
+];
+
 /**
  * Returns a flat config object that registers the plugin and enables only the rules listed in `settings`.
- * A key is a plugin rule name or the name of a core rule listed in `coreRules`. The severity is always `error`. `true` enables a rule with its default options.
+ * A key is a plugin rule name, the name of a core rule listed in `coreRules`, or the full name of a rule listed in `angularEslintRules`.
+ * The severity is always `error`. `true` enables a rule with its default options.
  */
-export function configure(settings: ConfigureSettings<typeof rules, CoreRuleName>): Linter.Config {
-  return buildConfig(meta.namespace, plugin, settings, coreRules);
+export function configure(
+  settings: ConfigureSettings<typeof rules, CoreRuleName, AngularEslintRuleName>,
+): Linter.Config {
+  return buildConfig(meta.namespace, plugin, settings, coreRules, externalPlugins);
 }
 
 /**
- * Returns a flat config object that registers the plugin and enables every plugin rule and every core rule in `coreRules`
- * with its default options and the `error` severity. `overrides` changes a rule per name: the first option of the rule
- * replaces the default options, `true` keeps them, and `false` leaves the rule out. A rule that is not listed stays enabled.
+ * Returns a flat config object that registers the plugin and enables every plugin rule, every core rule in `coreRules`,
+ * and every `@angular-eslint` rule in `angularEslintRules` with its default options and the `error` severity.
+ * `overrides` changes a rule per name: the first option of the rule replaces the default options, `true` keeps them,
+ * and `false` leaves the rule out. A rule that is not listed stays enabled.
  */
-export function defaults(overrides: DefaultsOverrides<typeof rules, CoreRuleName> = {}): Linter.Config {
-  return buildDefaultsConfig(meta.namespace, plugin, Object.keys(rules), overrides, coreRules);
+export function defaults(
+  overrides: DefaultsOverrides<typeof rules, CoreRuleName, AngularEslintRuleName> = {},
+): Linter.Config {
+  return buildDefaultsConfig(
+    meta.namespace,
+    plugin,
+    Object.keys(rules),
+    overrides,
+    coreRules,
+    externalPlugins,
+  );
 }
 
 // No preset config objects: `configure` enables the chosen rules and `defaults` enables all of them
 const plugin = { meta, rules, configure, defaults };
 
+export type { AngularEslintRuleName } from './angular-eslint-rules.js';
 export type { CoreRuleName } from './core-rules.js';
 export type {
   ConfigureSettings,

@@ -1,4 +1,5 @@
 import tsParser from '@typescript-eslint/parser';
+import angular from 'angular-eslint';
 import { ESLint, type Linter } from 'eslint';
 import { defineConfig } from 'eslint/config';
 import { describe, expect, it } from 'vitest';
@@ -92,5 +93,55 @@ describe('smoke test: enabling every rule through defaults in defineConfig exten
   it('applies an overridden option', async () => {
     const messages = await lintWith(plugin.defaults({ 'max-function-lines': { maxLines: 1 } }));
     expect(messages.filter((m) => m.ruleId === ruleId).map((m) => m.line)).toEqual([1, 11]);
+  });
+
+  it('enables @angular-eslint/prefer-signals alongside angular.configs.tsRecommended without redefining the plugin', async () => {
+    const eslint = new ESLint({
+      cwd,
+      overrideConfigFile: true,
+      overrideConfig: defineConfig({
+        files: ['**/*.ts'],
+        extends: [...angular.configs.tsRecommended, plugin.defaults()],
+      }),
+    });
+    const [result] = await eslint.lintFiles(['component.ts']);
+    const reports = result.messages.filter((m) => m.ruleId === '@angular-eslint/prefer-signals');
+    expect(reports).toHaveLength(1);
+    expect(reports[0]?.line).toBe(9);
+    expect(reports[0]?.severity).toBe(2);
+    expect(result.messages.some((m) => m.fatal)).toBe(false);
+  });
+
+  it('does not report @Input() when @angular-eslint/prefer-signals is set to false', async () => {
+    const eslint = new ESLint({
+      cwd,
+      overrideConfigFile: true,
+      overrideConfig: defineConfig({
+        files: ['**/*.ts'],
+        extends: [
+          ...angular.configs.tsRecommended,
+          plugin.defaults({ '@angular-eslint/prefer-signals': false }),
+        ],
+      }),
+    });
+    const [result] = await eslint.lintFiles(['component.ts']);
+    expect(result.messages.filter((m) => m.ruleId === '@angular-eslint/prefer-signals')).toHaveLength(0);
+  });
+
+  it('enables @angular-eslint/prefer-signals through configure', async () => {
+    const eslint = new ESLint({
+      cwd,
+      overrideConfigFile: true,
+      overrideConfig: defineConfig({
+        files: ['**/*.ts'],
+        languageOptions: { parser: tsParser },
+        extends: [plugin.configure({ '@angular-eslint/prefer-signals': true })],
+      }),
+    });
+    const [result] = await eslint.lintFiles(['component.ts']);
+    const reports = result.messages.filter((m) => m.ruleId === '@angular-eslint/prefer-signals');
+    expect(reports).toHaveLength(1);
+    expect(reports[0]?.line).toBe(9);
+    expect(reports[0]?.severity).toBe(2);
   });
 });

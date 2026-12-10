@@ -1,4 +1,6 @@
+import angularEslintPlugin from '@angular-eslint/eslint-plugin';
 import { describe, expect, expectTypeOf, it } from 'vitest';
+import { angularEslintRules, type AngularEslintRuleName } from './angular-eslint-rules';
 import { coreRules, type CoreRuleName } from './core-rules';
 import plugin, { configure, defaults, rules } from './index';
 import type { ConfigureSettings, CoreRuleSetting, DefaultsOverrides } from './support/configure';
@@ -12,6 +14,7 @@ describe('configure', () => {
   it('registers the plugin and enables nothing for empty settings', () => {
     const config = configure({});
     expect(config.plugins?.['stoic-angular']).toBe(plugin);
+    expect(config.plugins?.['@angular-eslint']).toBeUndefined();
     expect(config.rules).toEqual({});
   });
 
@@ -118,12 +121,43 @@ describe('configure', () => {
     });
   });
 
-  it('enables core rules and plugin rules in one call', () => {
+  it('enables core rules and plugin rules in one call without registering @angular-eslint', () => {
     const config = configure({ 'no-nested-ternary': true, 'max-function-lines': { maxLines: 8 } });
     expect(config.plugins?.['stoic-angular']).toBe(plugin);
+    expect(config.plugins?.['@angular-eslint']).toBeUndefined();
     expect(config.rules).toEqual({
       'no-nested-ternary': 'error',
       'stoic-angular/max-function-lines': ['error', { maxLines: 8 }],
+    });
+  });
+
+  it('does not register @angular-eslint when its rule setting is undefined', () => {
+    const config = configure({ '@angular-eslint/prefer-signals': undefined });
+    expect(config.plugins?.['@angular-eslint']).toBeUndefined();
+    expect(config.rules).toEqual({});
+  });
+
+  it('enables @angular-eslint/prefer-signals and registers the @angular-eslint plugin', () => {
+    const config = configure({ '@angular-eslint/prefer-signals': true });
+    expect(config.plugins?.['stoic-angular']).toBe(plugin);
+    expect(config.plugins?.['@angular-eslint']).toBe(angularEslintPlugin);
+    expect(config.rules).toEqual({
+      '@angular-eslint/prefer-signals': 'error',
+    });
+  });
+
+  it('passes @angular-eslint/prefer-signals options through', () => {
+    const options = {
+      preferReadonlySignalProperties: true,
+      preferInputSignals: false,
+      preferQuerySignals: true,
+      useTypeChecking: false,
+      additionalSignalCreationFunctions: ['mySignal'],
+    };
+    const config = configure({ '@angular-eslint/prefer-signals': options });
+    expect(config.plugins?.['@angular-eslint']).toBe(angularEslintPlugin);
+    expect(config.rules).toEqual({
+      '@angular-eslint/prefer-signals': ['error', options],
     });
   });
 
@@ -279,13 +313,34 @@ describe('configure settings types', () => {
     });
   });
 
+  it('checks the @angular-eslint rule settings', () => {
+    configure({ '@angular-eslint/prefer-signals': true });
+    configure({
+      '@angular-eslint/prefer-signals': {
+        preferReadonlySignalProperties: true,
+        preferInputSignals: true,
+        preferQuerySignals: false,
+        useTypeChecking: false,
+        additionalSignalCreationFunctions: [],
+      },
+    });
+    // @ts-expect-error unprefixed angular-eslint rule name is not allowed
+    configure({ 'prefer-signals': true });
+    // @ts-expect-error misspelled angular-eslint rule name
+    configure({ '@angular-eslint/prefer-signal': true });
+    // @ts-expect-error false is not a valid setting
+    configure({ '@angular-eslint/prefer-signals': false });
+    // @ts-expect-error preferInputSignals must be a boolean
+    configure({ '@angular-eslint/prefer-signals': { preferInputSignals: 'yes' } });
+  });
+
   it('returns a flat config object', () => {
     expectTypeOf(configure({})).toEqualTypeOf<Linter.Config>();
   });
 });
 
 describe('settings derived from rule definitions', () => {
-  type Settings = ConfigureSettings<typeof rules, CoreRuleName>;
+  type Settings = ConfigureSettings<typeof rules, CoreRuleName, AngularEslintRuleName>;
 
   it('allows only true for a rule without options', () => {
     expectTypeOf<Settings['if-only-at-start']>().toEqualTypeOf<true | undefined>();
@@ -304,6 +359,20 @@ describe('settings derived from rule definitions', () => {
   it('allows true or the first option for a core rule with options', () => {
     expectTypeOf<CoreRuleSetting<'max-depth'>>().toEqualTypeOf<
       true | number | { maximum?: number; max?: number }
+    >();
+  });
+
+  it('allows true or the first option for an @angular-eslint rule', () => {
+    expectTypeOf<Settings['@angular-eslint/prefer-signals']>().toEqualTypeOf<
+      | true
+      | {
+          preferReadonlySignalProperties: boolean;
+          preferInputSignals: boolean;
+          preferQuerySignals: boolean;
+          useTypeChecking: boolean;
+          additionalSignalCreationFunctions: string[];
+        }
+      | undefined
     >();
   });
 
@@ -330,13 +399,15 @@ describe('settings derived from rule definitions', () => {
       | 'no-nested-ternary'
       | 'complexity'
       | 'no-sequences'
+      | '@angular-eslint/prefer-signals'
     >();
   });
 });
 
 describe('defaults', () => {
   const pluginRuleKeys = Object.keys(rules).map((name) => `stoic-angular/${name}`);
-  const allKeys = [...pluginRuleKeys, ...coreRules].sort();
+  const angularEslintRuleKeys = angularEslintRules.map((name) => `@angular-eslint/${name}`);
+  const allKeys = [...pluginRuleKeys, ...coreRules, ...angularEslintRuleKeys].sort();
 
   it('includes no-inline-union', () => {
     expect(defaults().rules).toHaveProperty(['stoic-angular/no-inline-union'], 'error');
@@ -346,9 +417,10 @@ describe('defaults', () => {
     expect(plugin.defaults).toBe(defaults);
   });
 
-  it('registers the plugin and enables every plugin rule and core rule as error', () => {
+  it('registers the plugins and enables every plugin rule, core rule, and @angular-eslint rule as error', () => {
     const config = defaults();
     expect(config.plugins?.['stoic-angular']).toBe(plugin);
+    expect(config.plugins?.['@angular-eslint']).toBe(angularEslintPlugin);
     expect(Object.keys(config.rules ?? {}).sort()).toEqual(allKeys);
     expect(Object.values(config.rules ?? {}).every((value) => value === 'error')).toBe(true);
   });
@@ -362,7 +434,13 @@ describe('defaults', () => {
 
   it('treats an empty object and true like no override', () => {
     expect(defaults({})).toEqual(defaults());
-    expect(defaults({ 'no-else': true, 'no-nested-ternary': true })).toEqual(defaults());
+    expect(
+      defaults({
+        'no-else': true,
+        'no-nested-ternary': true,
+        '@angular-eslint/prefer-signals': true,
+      }),
+    ).toEqual(defaults());
   });
 
   it('replaces the options of the rule that is overridden', () => {
@@ -372,6 +450,19 @@ describe('defaults', () => {
     expect(Object.keys(config.rules ?? {}).sort()).toEqual(allKeys);
   });
 
+  it('replaces the options of @angular-eslint/prefer-signals when overridden', () => {
+    const options = {
+      preferReadonlySignalProperties: true,
+      preferInputSignals: false,
+      preferQuerySignals: true,
+      useTypeChecking: false,
+      additionalSignalCreationFunctions: [],
+    };
+    const config = defaults({ '@angular-eslint/prefer-signals': options });
+    expect(config.plugins?.['@angular-eslint']).toBe(angularEslintPlugin);
+    expect(config.rules?.['@angular-eslint/prefer-signals']).toEqual(['error', options]);
+  });
+
   it('leaves a rule out of rules for false, without writing off', () => {
     const config = defaults({ 'no-else': false, 'no-nested-ternary': false });
     expect(config.rules).not.toHaveProperty(['stoic-angular/no-else']);
@@ -379,6 +470,16 @@ describe('defaults', () => {
     expect(Object.values(config.rules ?? {})).not.toContain('off');
     expect(Object.keys(config.rules ?? {}).sort()).toEqual(
       allKeys.filter((key) => key !== 'stoic-angular/no-else' && key !== 'no-nested-ternary'),
+    );
+  });
+
+  it('does not register @angular-eslint when all @angular-eslint rules are false', () => {
+    const config = defaults({ '@angular-eslint/prefer-signals': false });
+    expect(config.plugins?.['@angular-eslint']).toBeUndefined();
+    expect(config.rules).not.toHaveProperty(['@angular-eslint/prefer-signals']);
+    expect(Object.values(config.rules ?? {})).not.toContain('off');
+    expect(Object.keys(config.rules ?? {}).sort()).toEqual(
+      allKeys.filter((key) => key !== '@angular-eslint/prefer-signals'),
     );
   });
 
@@ -396,6 +497,17 @@ describe('defaults overrides types', () => {
     defaults({ 'no-else': true });
     defaults({ 'max-function-lines': { maxLines: 8 }, 'no-nested-ternary': false });
     defaults({ 'no-else': false, 'max-function-lines': { maxLines: 8 } });
+    defaults({ '@angular-eslint/prefer-signals': false });
+    defaults({ '@angular-eslint/prefer-signals': true });
+    defaults({
+      '@angular-eslint/prefer-signals': {
+        preferReadonlySignalProperties: true,
+        preferInputSignals: true,
+        preferQuerySignals: true,
+        useTypeChecking: false,
+        additionalSignalCreationFunctions: [],
+      },
+    });
   });
 
   it('rejects unknown names and invalid options', () => {
@@ -403,6 +515,8 @@ describe('defaults overrides types', () => {
     defaults({ 'no-such-rule': false });
     // @ts-expect-error a core rule that is not listed in coreRules
     defaults({ 'no-new': false });
+    // @ts-expect-error misspelled angular-eslint rule name
+    defaults({ '@angular-eslint/prefer-signal': false });
     // @ts-expect-error maxLines must be a number
     defaults({ 'max-function-lines': { maxLines: 'eight' } });
     // @ts-expect-error no-else has no options
@@ -414,17 +528,28 @@ describe('defaults overrides types', () => {
   });
 
   it('adds false to the settings of configure', () => {
-    type Overrides = DefaultsOverrides<typeof rules, CoreRuleName>;
+    type Overrides = DefaultsOverrides<typeof rules, CoreRuleName, AngularEslintRuleName>;
     expectTypeOf<Overrides['no-else']>().toEqualTypeOf<boolean | undefined>();
     expectTypeOf<Overrides['max-function-lines']>().toEqualTypeOf<
       boolean | { maxLines?: number } | undefined
     >();
     expectTypeOf<Overrides['no-nested-ternary']>().toEqualTypeOf<boolean | undefined>();
+    expectTypeOf<Overrides['@angular-eslint/prefer-signals']>().toEqualTypeOf<
+      | boolean
+      | {
+          preferReadonlySignalProperties: boolean;
+          preferInputSignals: boolean;
+          preferQuerySignals: boolean;
+          useTypeChecking: boolean;
+          additionalSignalCreationFunctions: string[];
+        }
+      | undefined
+    >();
   });
 
   it('only accepts the same rule names as configure', () => {
-    expectTypeOf<keyof DefaultsOverrides<typeof rules, CoreRuleName>>().toEqualTypeOf<
-      keyof ConfigureSettings<typeof rules, CoreRuleName>
+    expectTypeOf<keyof DefaultsOverrides<typeof rules, CoreRuleName, AngularEslintRuleName>>().toEqualTypeOf<
+      keyof ConfigureSettings<typeof rules, CoreRuleName, AngularEslintRuleName>
     >();
   });
 });
