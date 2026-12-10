@@ -136,6 +136,15 @@ describe('oxlint jsPlugins compatibility', () => {
     expect(reports).toHaveLength(2);
   });
 
+  it('reports no-legacy-forms for @angular/forms imports, re-exports, dynamic imports, and import types, but not subpaths', () => {
+    const reports = diagnostics.filter(
+      (d) =>
+        d.code === 'stoic-angular(no-legacy-forms)' &&
+        d.filename.startsWith('fixtures/no-legacy-forms/'),
+    );
+    expect(reports).toHaveLength(8);
+  });
+
   it('reports no-switch', () => {
     const reports = diagnostics.filter(
       (d) => d.code === 'stoic-angular(no-switch)' && d.filename.startsWith('fixtures/no-switch/'),
