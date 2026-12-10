@@ -5,10 +5,10 @@ An ESLint plugin that imposes strict design constraints on Angular projects thro
 ## Installation
 
 ```sh
-pnpm add -D eslint-plugin-stoic-angular
+pnpm add -D eslint-plugin-stoic-angular @angular-eslint/eslint-plugin
 ```
 
-It requires ESLint 10 (`eslint@^10.0.0`).
+It requires ESLint 10 (`eslint@^10.0.0`) and `@angular-eslint/eslint-plugin@^22.0.0` as peer dependencies.
 
 ## Usage
 
@@ -16,7 +16,7 @@ It requires ESLint 10 (`eslint@^10.0.0`).
 
 The plugin has no preset config objects (no `configs`). It has two functions that return a flat config, and you pick the one that fits how you adopt the rules:
 
-- `defaults(overrides?)` enables every rule at once, plugin rules and the [core rules](#core-rules) alike, with the default options. Use it to adopt the whole discipline and then change or remove what does not fit.
+- `defaults(overrides?)` enables every rule at once — plugin rules, [core rules](#core-rules), and [@angular-eslint rules](#angular-eslint-rules) alike — with the default options. Use it to adopt the whole discipline and then change or remove what does not fit.
 - `configure(settings)` enables only the rules you list. Use it to adopt the rules one by one, so that every constraint in your project is one you chose.
 
 Both register the plugin, and the severity is always `error`. A key is a rule name without the `stoic-angular/` prefix, and an unknown name is a type error in a TypeScript config. The examples read TypeScript with the `typescript-eslint` parser.
@@ -63,6 +63,7 @@ export default defineConfig({
 - Only the rules you list are enabled.
 - `true` enables a rule with its default options. A rule that takes options also accepts them as the value.
 - The same call also enables the ESLint core rules listed under [Core rules](#core-rules). Their keys have no prefix, and they are enabled under their own names (`no-nested-ternary`, not `stoic-angular/no-nested-ternary`).
+- The same call also enables the `@angular-eslint` rules listed under [@angular-eslint rules](#angular-eslint-rules) using their full names (`@angular-eslint/prefer-signals`). When at least one is enabled, the returned config also registers the `@angular-eslint` plugin using the same object from `@angular-eslint/eslint-plugin` so it can be combined with `angular-eslint` configs without redefining the plugin.
 
 #### Limit the files
 
@@ -153,6 +154,14 @@ See [oxlint compatibility](docs/oxlint-compatibility.md) for what has been verif
 - [`no-nested-ternary`](https://eslint.org/docs/latest/rules/no-nested-ternary): Disallows nested ternary expressions.
 - [`complexity`](https://eslint.org/docs/latest/rules/complexity): Limits the cyclomatic complexity of a function. `true` keeps ESLint's default limit of 20; pass a number, for example `complexity: 5`, for a stricter one.
 - [`no-sequences`](https://eslint.org/docs/latest/rules/no-sequences): Disallows the comma operator, so that several expressions cannot be packed into one statement. `true` keeps ESLint's default, which allows a sequence in explicit parentheses; pass `{ allowInParentheses: false }` to forbid those too.
+
+## @angular-eslint rules
+
+`configure` can enable the following `@angular-eslint` rules under their full `@angular-eslint/<name>` keys, and `defaults` enables all of them. `@angular-eslint/eslint-plugin` (`^22.0.0`) is a required peer dependency, and the `@angular-eslint` plugin is registered in the returned config whenever at least one of these rules is enabled.
+
+- [`@angular-eslint/prefer-signals`](https://github.com/angular-eslint/angular-eslint/blob/main/packages/eslint-plugin/docs/rules/prefer-signals.md): Enforces readonly signals and signal-based APIs (`input()`, `viewChild()`, etc.) instead of legacy decorators such as `@Input()` and `@ViewChild()`. `true` keeps the rule's defaults (`useTypeChecking: false`); pass an option object to override them.
+
+To add another `@angular-eslint` rule in this repository, append its name (without the `@angular-eslint/` prefix) to `angularEslintRules` in `src/angular-eslint-rules.ts` and document it in this list.
 
 ## License
 
