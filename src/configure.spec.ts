@@ -109,6 +109,12 @@ describe('configure', () => {
     });
   });
 
+  it('enables no-legacy-forms with only the severity', () => {
+    expect(configure({ 'no-legacy-forms': true }).rules).toEqual({
+      'stoic-angular/no-legacy-forms': 'error',
+    });
+  });
+
   it('enables no-template-url with only the severity', () => {
     expect(configure({ 'no-template-url': true }).rules).toEqual({
       'stoic-angular/no-template-url': 'error',
@@ -270,6 +276,14 @@ describe('configure settings types', () => {
     configure({ 'no-inline-styles': false });
   });
 
+  it('accepts only true for no-legacy-forms', () => {
+    configure({ 'no-legacy-forms': true });
+    // @ts-expect-error no-legacy-forms has no options
+    configure({ 'no-legacy-forms': {} });
+    // @ts-expect-error false is not a valid setting
+    configure({ 'no-legacy-forms': false });
+  });
+
   it('accepts only true for no-template-url', () => {
     configure({ 'no-template-url': true });
     // @ts-expect-error no-template-url has no options
@@ -392,6 +406,7 @@ describe('settings derived from rule definitions', () => {
       | 'no-extra-exports'
       | 'no-inline-styles'
       | 'no-inline-union'
+      | 'no-legacy-forms'
       | 'no-switch'
       | 'no-template-url'
       | 'no-nested-ternary'
