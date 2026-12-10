@@ -29,6 +29,7 @@ Everything in this repository and everything published from it is written in Eng
 - `src/support/`: shared helpers; every rule is created through `createRule` in `create-rule.ts`
 - `src/index.ts`: the plugin object (`meta`, `rules` and `configure`)
 - `src/core-rules.ts`: the ESLint core rules that `configure` can enable (`coreRules`)
+- `src/angular-eslint-rules.ts`: the `@angular-eslint` rules that `configure` and `defaults` can enable (`angularEslintRules`)
 - `src/support/configure.ts`: the types and the builder behind `configure`
 - `test/smoke/`: enables a rule in a flat config and lints a sample through the `ESLint` class
 - `test/oxlint/`: runs the built plugin under oxlint (see `docs/oxlint-compatibility.md`)

@@ -147,13 +147,7 @@ describe('configure', () => {
   });
 
   it('passes @angular-eslint/prefer-signals options through', () => {
-    const options = {
-      preferReadonlySignalProperties: true,
-      preferInputSignals: false,
-      preferQuerySignals: true,
-      useTypeChecking: false,
-      additionalSignalCreationFunctions: ['mySignal'],
-    };
+    const options = { useTypeChecking: true };
     const config = configure({ '@angular-eslint/prefer-signals': options });
     expect(config.plugins?.['@angular-eslint']).toBe(angularEslintPlugin);
     expect(config.rules).toEqual({
@@ -315,6 +309,8 @@ describe('configure settings types', () => {
 
   it('checks the @angular-eslint rule settings', () => {
     configure({ '@angular-eslint/prefer-signals': true });
+    configure({ '@angular-eslint/prefer-signals': {} });
+    configure({ '@angular-eslint/prefer-signals': { useTypeChecking: true } });
     configure({
       '@angular-eslint/prefer-signals': {
         preferReadonlySignalProperties: true,
@@ -332,6 +328,8 @@ describe('configure settings types', () => {
     configure({ '@angular-eslint/prefer-signals': false });
     // @ts-expect-error preferInputSignals must be a boolean
     configure({ '@angular-eslint/prefer-signals': { preferInputSignals: 'yes' } });
+    // @ts-expect-error unknown option key
+    configure({ '@angular-eslint/prefer-signals': { unknownOption: true } });
   });
 
   it('returns a flat config object', () => {
@@ -362,15 +360,15 @@ describe('settings derived from rule definitions', () => {
     >();
   });
 
-  it('allows true or the first option for an @angular-eslint rule', () => {
+  it('allows true or a partial first option for an @angular-eslint rule', () => {
     expectTypeOf<Settings['@angular-eslint/prefer-signals']>().toEqualTypeOf<
       | true
       | {
-          preferReadonlySignalProperties: boolean;
-          preferInputSignals: boolean;
-          preferQuerySignals: boolean;
-          useTypeChecking: boolean;
-          additionalSignalCreationFunctions: string[];
+          preferReadonlySignalProperties?: boolean;
+          preferInputSignals?: boolean;
+          preferQuerySignals?: boolean;
+          useTypeChecking?: boolean;
+          additionalSignalCreationFunctions?: string[];
         }
       | undefined
     >();
@@ -451,13 +449,7 @@ describe('defaults', () => {
   });
 
   it('replaces the options of @angular-eslint/prefer-signals when overridden', () => {
-    const options = {
-      preferReadonlySignalProperties: true,
-      preferInputSignals: false,
-      preferQuerySignals: true,
-      useTypeChecking: false,
-      additionalSignalCreationFunctions: [],
-    };
+    const options = { useTypeChecking: true };
     const config = defaults({ '@angular-eslint/prefer-signals': options });
     expect(config.plugins?.['@angular-eslint']).toBe(angularEslintPlugin);
     expect(config.rules?.['@angular-eslint/prefer-signals']).toEqual(['error', options]);
@@ -499,6 +491,7 @@ describe('defaults overrides types', () => {
     defaults({ 'no-else': false, 'max-function-lines': { maxLines: 8 } });
     defaults({ '@angular-eslint/prefer-signals': false });
     defaults({ '@angular-eslint/prefer-signals': true });
+    defaults({ '@angular-eslint/prefer-signals': { useTypeChecking: true } });
     defaults({
       '@angular-eslint/prefer-signals': {
         preferReadonlySignalProperties: true,
@@ -517,6 +510,8 @@ describe('defaults overrides types', () => {
     defaults({ 'no-new': false });
     // @ts-expect-error misspelled angular-eslint rule name
     defaults({ '@angular-eslint/prefer-signal': false });
+    // @ts-expect-error preferInputSignals must be a boolean
+    defaults({ '@angular-eslint/prefer-signals': { preferInputSignals: 'yes' } });
     // @ts-expect-error maxLines must be a number
     defaults({ 'max-function-lines': { maxLines: 'eight' } });
     // @ts-expect-error no-else has no options
@@ -537,11 +532,11 @@ describe('defaults overrides types', () => {
     expectTypeOf<Overrides['@angular-eslint/prefer-signals']>().toEqualTypeOf<
       | boolean
       | {
-          preferReadonlySignalProperties: boolean;
-          preferInputSignals: boolean;
-          preferQuerySignals: boolean;
-          useTypeChecking: boolean;
-          additionalSignalCreationFunctions: string[];
+          preferReadonlySignalProperties?: boolean;
+          preferInputSignals?: boolean;
+          preferQuerySignals?: boolean;
+          useTypeChecking?: boolean;
+          additionalSignalCreationFunctions?: string[];
         }
       | undefined
     >();

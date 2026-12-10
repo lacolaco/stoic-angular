@@ -1,5 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,6 +10,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
 const oxlintBin = path.join(root, 'node_modules/.bin/oxlint');
 const distEntry = path.join(root, 'dist/index.js');
+const angularEslintEntry = createRequire(import.meta.url).resolve('@angular-eslint/eslint-plugin');
 
 interface Diagnostic {
   code: string;
@@ -174,6 +176,63 @@ describe('oxlint jsPlugins compatibility', () => {
       expect(fixed).toContain('template: `');
       expect(fixed).toContain('<p>Hello</p>');
       expect(fixed).not.toContain('templateUrl');
+    });
+  });
+
+  describe('@angular-eslint/prefer-signals', () => {
+    let work = '';
+    const sampleSource = [
+      "import { Component, Input, ViewChild, signal } from '@angular/core';",
+      "@Component({ selector: 'app-sample', template: '' })",
+      'export class SampleComponent {',
+      "  @Input() value = '';",
+      "  @ViewChild('el') el: unknown;",
+      '  count = signal(0);',
+      '}',
+      '',
+    ].join('\n');
+
+    beforeAll(() => {
+      work = mkdtempSync(path.join(tmpdir(), 'stoic-oxlint-ng-'));
+      writeFileSync(path.join(work, 'sample.component.ts'), sampleSource);
+    });
+
+    afterAll(() => {
+      rmSync(work, { recursive: true, force: true });
+    });
+
+    it('is not re-exported under stoic-angular rules', async () => {
+      const built = (await import(distEntry)) as { default: { rules: Record<string, unknown> } };
+      expect(built.default.rules).not.toHaveProperty('prefer-signals');
+      expect(built.default.rules).not.toHaveProperty('@angular-eslint/prefer-signals');
+    });
+
+    it('reports @Input(), @ViewChild(), and non-readonly signals under default options', () => {
+      writeFileSync(
+        path.join(work, '.oxlintrc.json'),
+        JSON.stringify({
+          jsPlugins: [{ name: '@angular-eslint', specifier: angularEslintEntry }],
+          rules: { '@angular-eslint/prefer-signals': 'error' },
+        }),
+      );
+      const reports = runOxlint(work, ['sample.component.ts']);
+      expect(reports.every((d) => d.code === '@angular-eslint(prefer-signals)')).toBe(true);
+      expect(reports).toHaveLength(3);
+      expect(reports.some((d) => d.message.includes('@Input()'))).toBe(true);
+      expect(reports.some((d) => d.message.includes('ViewChild'))).toBe(true);
+      expect(reports.some((d) => d.message.includes('readonly'))).toBe(true);
+    });
+
+    it('fails with a type-information error when useTypeChecking is true', () => {
+      writeFileSync(
+        path.join(work, '.oxlintrc.json'),
+        JSON.stringify({
+          jsPlugins: [{ name: '@angular-eslint', specifier: angularEslintEntry }],
+          rules: { '@angular-eslint/prefer-signals': ['error', { useTypeChecking: true }] },
+        }),
+      );
+      const reports = runOxlint(work, ['sample.component.ts']);
+      expect(reports.some((d) => d.message.includes('requires type information'))).toBe(true);
     });
   });
 });

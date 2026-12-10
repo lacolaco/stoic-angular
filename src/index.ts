@@ -93,6 +93,7 @@ const plugin = { meta, rules, configure, defaults };
 export type { AngularEslintRuleName } from './angular-eslint-rules.js';
 export type { CoreRuleName } from './core-rules.js';
 export type {
+  AngularEslintRuleSetting,
   ConfigureSettings,
   CoreRuleSetting,
   DefaultsOverrides,

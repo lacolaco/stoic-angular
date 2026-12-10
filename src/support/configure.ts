@@ -23,6 +23,9 @@ type FirstCoreOption<Entry> =
 /** `true` enables a rule with its default options; a rule that takes options also accepts its first option */
 export type RuleSetting<Rule> = true | FirstOption<Rule>;
 
+/** `true` enables an `@angular-eslint` rule with its default options; its first option accepts partial overrides because upstream types declare resolved options */
+export type AngularEslintRuleSetting<Rule> = true | Partial<FirstOption<Rule>>;
+
 /** The same as `RuleSetting`, for the ESLint core rule `Name` */
 export type CoreRuleSetting<Name extends keyof ESLintRules> = true | FirstCoreOption<ESLintRules[Name]>;
 
@@ -45,7 +48,7 @@ export type ConfigureSettings<
 } & {
   [Name in CoreName]?: CoreRuleSetting<Name>;
 } & {
-  [Name in AngularEslintName as AngularEslintSettingKey<Name>]?: RuleSetting<
+  [Name in AngularEslintName as AngularEslintSettingKey<Name>]?: AngularEslintRuleSetting<
     AngularEslintPluginRules[Name]
   >;
 } & NoNameOverlap<Rules, CoreName | AngularEslintSettingKey<AngularEslintName>>;
