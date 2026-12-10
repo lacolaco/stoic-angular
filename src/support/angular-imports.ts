@@ -81,3 +81,25 @@ export function isAngularCoreDecorator(
     expression.type === 'CallExpression' && isAngularCoreExport(program, expression.callee, name)
   );
 }
+
+/** Selector matching a property directly inside a decorator call's object argument. */
+export function decoratorPropertySelector(propertyName: string): string {
+  return `Decorator > CallExpression > ObjectExpression > Property[key.name="${propertyName}"]`;
+}
+
+/**
+ * Whether `node` is a non-computed property in the object argument of a `@Component(...)`
+ * decorator imported from `@angular/core`.
+ */
+export function isComponentProperty(
+  program: TSESTree.Program,
+  node: TSESTree.Node,
+): node is TSESTree.Property {
+  const decorator = node.parent?.parent?.parent;
+  return (
+    node.type === 'Property' &&
+    !node.computed &&
+    decorator?.type === 'Decorator' &&
+    isAngularCoreDecorator(program, decorator, 'Component')
+  );
+}

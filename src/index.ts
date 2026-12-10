@@ -4,7 +4,8 @@ import { coreRules, type CoreRuleName } from './core-rules.js';
 import { noDeclarableAccessor } from './rules/angular/no-declarable-accessor.js';
 import { noDeclarablePrivateMethod } from './rules/angular/no-declarable-private-method.js';
 import { noExtraExports } from './rules/angular/no-extra-exports.js';
-import { preferInlineTemplate } from './rules/angular/prefer-inline-template.js';
+import { noInlineStyles } from './rules/angular/no-inline-styles.js';
+import { noTemplateUrl } from './rules/angular/no-template-url.js';
 import { noClassInheritance } from './rules/classes/no-class-inheritance.js';
 import { callOrPass } from './rules/functions/call-or-pass.js';
 import { ifOnlyAtStart } from './rules/functions/if-only-at-start.js';
@@ -31,9 +32,10 @@ export const rules = {
   'no-declarable-private-method': noDeclarablePrivateMethod,
   'no-else': noElse,
   'no-extra-exports': noExtraExports,
+  'no-inline-styles': noInlineStyles,
   'no-inline-union': noInlineUnion,
   'no-switch': noSwitch,
-  'prefer-inline-template': preferInlineTemplate,
+  'no-template-url': noTemplateUrl,
 };
 
 const meta = { name: 'eslint-plugin-stoic-angular', version: pkg.version, namespace: 'stoic-angular' };

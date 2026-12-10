@@ -138,9 +138,10 @@ See [oxlint compatibility](docs/oxlint-compatibility.md) for what has been verif
 | [no-declarable-private-method](docs/rules/no-declarable-private-method.md) | Forbids private methods in Angular components, directives and pipes and requires moving the logic to collaborating objects.     |    |
 | [no-else](docs/rules/no-else.md)                                           | Disallows combining if and else.                                                                                                |    |
 | [no-extra-exports](docs/rules/no-extra-exports.md)                         | Requires a file that exports a class decorated with an Angular decorator to export nothing else.                                |    |
+| [no-inline-styles](docs/rules/no-inline-styles.md)                         | Forbids inline styles in Angular components and requires external CSS files referenced by styleUrl or styleUrls instead.        |    |
 | [no-inline-union](docs/rules/no-inline-union.md)                           | Requires union types to be written only inside type alias declarations.                                                         |    |
 | [no-switch](docs/rules/no-switch.md)                                       | Disallows default in switch and requires every case to end with return.                                                         |    |
-| [prefer-inline-template](docs/rules/prefer-inline-template.md)             | Requires short templates to be inline templates instead of templateUrl.                                                         | 🔧 |
+| [no-template-url](docs/rules/no-template-url.md)                           | Forbids templateUrl in Angular components and requires an inline template instead.                                              | 🔧 |
 
 <!-- end auto-generated rules list -->
 

@@ -10,8 +10,9 @@
     "stoic-angular/no-declarable-private-method": "error",
     "stoic-angular/no-else": "error",
     "stoic-angular/no-extra-exports": "error",
+    "stoic-angular/no-inline-styles": "error",
     "stoic-angular/no-inline-union": "error",
     "stoic-angular/no-switch": "error",
-    "stoic-angular/prefer-inline-template": "error"
+    "stoic-angular/no-template-url": "error"
   }
 }
