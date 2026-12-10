@@ -1,5 +1,26 @@
 # Changelog
 
+## [2.0.0](https://github.com/lacolaco/stoic-angular/compare/v1.0.0...v2.0.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* @angular-eslint/eslint-plugin is now a required peer dependency.
+* prefer-inline-template is removed in favor of no-template-url.
+
+### Features
+
+* add the no-change-hooks rule ([#45](https://github.com/lacolaco/stoic-angular/issues/45)) ([ccfdcc5](https://github.com/lacolaco/stoic-angular/commit/ccfdcc5176bc6e5427c6e2a000054c79ce968bb0))
+* add the no-legacy-forms rule ([#50](https://github.com/lacolaco/stoic-angular/issues/50)) ([d273556](https://github.com/lacolaco/stoic-angular/commit/d2735563274cddb160a8ed4f2abb08f8ae82984d))
+* enable @angular-eslint/prefer-signals through defaults and configure ([#46](https://github.com/lacolaco/stoic-angular/issues/46)) ([f8847b0](https://github.com/lacolaco/stoic-angular/commit/f8847b0efe3c5faf0aea33e15f499e8a0f27ebcf))
+* replace prefer-inline-template with no-template-url and no-inline-styles ([#44](https://github.com/lacolaco/stoic-angular/issues/44)) ([3d3cb78](https://github.com/lacolaco/stoic-angular/commit/3d3cb78b378045de240cf0c4924bf71005b10260))
+
+
+### Bug Fixes
+
+* **prefer-inline-template:** identify @Component through the @angular/core import ([#31](https://github.com/lacolaco/stoic-angular/issues/31)) ([39302f9](https://github.com/lacolaco/stoic-angular/commit/39302f99eb17a483946e3c4782d271f77f541969))
+* **prefer-inline-template:** indent the inlined template by the line indent, not the property column ([#33](https://github.com/lacolaco/stoic-angular/issues/33)) ([a6182a4](https://github.com/lacolaco/stoic-angular/commit/a6182a4e2e90f180a2c86549974d7f93b0034c45))
+
 ## 1.0.0 (2026-10-04)
 
 
