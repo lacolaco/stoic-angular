@@ -94,12 +94,15 @@ describe('configure', () => {
     });
   });
 
-  it('enables prefer-inline-template with and without options', () => {
-    expect(configure({ 'prefer-inline-template': true }).rules).toEqual({
-      'stoic-angular/prefer-inline-template': 'error',
+  it('enables no-inline-styles with only the severity', () => {
+    expect(configure({ 'no-inline-styles': true }).rules).toEqual({
+      'stoic-angular/no-inline-styles': 'error',
     });
-    expect(configure({ 'prefer-inline-template': { maxLines: 5 } }).rules).toEqual({
-      'stoic-angular/prefer-inline-template': ['error', { maxLines: 5 }],
+  });
+
+  it('enables no-template-url with only the severity', () => {
+    expect(configure({ 'no-template-url': true }).rules).toEqual({
+      'stoic-angular/no-template-url': 'error',
     });
   });
 
@@ -217,13 +220,20 @@ describe('configure settings types', () => {
     configure({ 'call-or-pass': false });
   });
 
-  it('checks the prefer-inline-template settings', () => {
-    configure({ 'prefer-inline-template': true });
-    configure({ 'prefer-inline-template': { maxLines: 5 } });
-    // @ts-expect-error maxLines must be a number
-    configure({ 'prefer-inline-template': { maxLines: '5' } });
+  it('accepts only true for no-inline-styles', () => {
+    configure({ 'no-inline-styles': true });
+    // @ts-expect-error no-inline-styles has no options
+    configure({ 'no-inline-styles': {} });
     // @ts-expect-error false is not a valid setting
-    configure({ 'prefer-inline-template': false });
+    configure({ 'no-inline-styles': false });
+  });
+
+  it('accepts only true for no-template-url', () => {
+    configure({ 'no-template-url': true });
+    // @ts-expect-error no-template-url has no options
+    configure({ 'no-template-url': {} });
+    // @ts-expect-error false is not a valid setting
+    configure({ 'no-template-url': false });
   });
 
   it('checks the core rule settings', () => {
@@ -298,9 +308,10 @@ describe('settings derived from rule definitions', () => {
       | 'no-declarable-private-method'
       | 'no-else'
       | 'no-extra-exports'
+      | 'no-inline-styles'
       | 'no-inline-union'
       | 'no-switch'
-      | 'prefer-inline-template'
+      | 'no-template-url'
       | 'no-nested-ternary'
       | 'complexity'
       | 'no-sequences'

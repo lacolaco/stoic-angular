@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import { RuleTester } from '@typescript-eslint/rule-tester';
 import { afterAll, describe, it } from 'vitest';
-import { preferInlineTemplate } from './prefer-inline-template';
+import { noTemplateUrl } from './no-template-url';
 
 RuleTester.afterAll = afterAll;
 RuleTester.describe = describe;
@@ -22,34 +22,17 @@ import { Component } from '@angular/core';
 export class Probe {}
 `;
 
-tester.run('prefer-inline-template', preferInlineTemplate, {
+tester.run('no-template-url', noTemplateUrl, {
   valid: [
     {
-      name: 'External templates over the threshold are allowed',
+      name: 'Inline templates are allowed',
       filename: inFixtures('probe.ts'),
-      code: component(`templateUrl: './long.html'`),
-    },
-    {
-      name: 'Does not intervene when the referenced file does not exist (left to the compiler)',
-      filename: inFixtures('probe.ts'),
-      code: component(`templateUrl: './missing.html'`),
+      code: component(`template: '<p>Inline</p>'`),
     },
     {
       name: 'A templateUrl property outside the Component decorator is ignored',
       filename: inFixtures('probe.ts'),
       code: `export const config = { templateUrl: './short.html' };`,
-    },
-    {
-      name: 'A template above the default threshold (21 lines > 10) is allowed without options',
-      filename: inFixtures('probe.ts'),
-      code: component(`templateUrl: './long.html'`),
-      options: [{}],
-    },
-    {
-      name: 'The maxLines option can lower the threshold (3 lines > maxLines 2)',
-      filename: inFixtures('probe.ts'),
-      code: component(`templateUrl: './medium.html'`),
-      options: [{ maxLines: 2 }],
     },
     {
       name: 'A locally defined Component function is not the Angular decorator',
@@ -73,14 +56,44 @@ import { Component } from './my-decorators';
 export class Probe {}
 `,
     },
+    {
+      name: 'A computed templateUrl property is ignored',
+      filename: inFixtures('probe.ts'),
+      code: `
+import { Component } from '@angular/core';
+const templateUrl = 'other';
+@Component({
+  [templateUrl]: './short.html'
+})
+export class Probe {}
+`,
+    },
+    {
+      name: 'A non-Component Angular decorator is ignored',
+      filename: inFixtures('probe.ts'),
+      code: `
+import { Directive } from '@angular/core';
+@Directive({
+  templateUrl: './short.html'
+})
+export class Probe {}
+`,
+    },
   ],
   invalid: [
     {
-      name: 'Detects external templates at or below the threshold and autofixes them to inline templates',
+      name: 'Detects short external templates and autofixes them to inline templates',
       filename: inFixtures('probe.ts'),
       code: component(`templateUrl: './short.html'`),
-      errors: [{ messageId: 'inline' }],
+      errors: [{ messageId: 'noTemplateUrl' }],
       output: component('template: `\n    <p>Short {{ value }}</p>\n  `'),
+    },
+    {
+      name: 'Detects long external templates regardless of length and autofixes them',
+      filename: inFixtures('probe.ts'),
+      code: component(`templateUrl: './long.html'`),
+      errors: [{ messageId: 'noTemplateUrl' }],
+      output: component(`template: \`\n${longBody}\n  \``),
     },
     {
       name: 'Indents a single-line decorator by the line indent, not the property column',
@@ -89,7 +102,7 @@ export class Probe {}
 import { Component } from '@angular/core';
 @Component({ selector: 'b', templateUrl: './short.html' }) export class B {}
 `,
-      errors: [{ messageId: 'inline' }],
+      errors: [{ messageId: 'noTemplateUrl' }],
       output: `
 import { Component } from '@angular/core';
 @Component({ selector: 'b', template: \`
@@ -106,7 +119,7 @@ namespace N {
     @Component({ selector: 'b', templateUrl: './short.html' }) export class B {}
 }
 `,
-      errors: [{ messageId: 'inline' }],
+      errors: [{ messageId: 'noTemplateUrl' }],
       output: `
 import { Component } from '@angular/core';
 namespace N {
@@ -120,17 +133,67 @@ namespace N {
       name: 'Preserves tabs in the leading whitespace of the line',
       filename: inFixtures('probe.ts'),
       code: "import { Component } from '@angular/core';\nnamespace N {\n\t@Component({ selector: 'b', templateUrl: './short.html' }) export class B {}\n}\n",
-      errors: [{ messageId: 'inline' }],
+      errors: [{ messageId: 'noTemplateUrl' }],
       output:
         "import { Component } from '@angular/core';\nnamespace N {\n\t@Component({ selector: 'b', template: `\n\t  <p>Short {{ value }}</p>\n\t` }) export class B {}\n}\n",
     },
     {
-      name: 'Raising the threshold with the maxLines option also detects templates that exceeded it',
+      name: 'Escapes backslashes, backticks and template interpolations in the autofix',
       filename: inFixtures('probe.ts'),
-      code: component(`templateUrl: './long.html'`),
-      options: [{ maxLines: 25 }],
-      errors: [{ messageId: 'inline', data: { lines: '21', max: '25' } }],
-      output: component(`template: \`\n${longBody}\n  \``),
+      code: component(`templateUrl: './escape.html'`),
+      errors: [{ messageId: 'noTemplateUrl' }],
+      output: component(
+        'template: `\n    <p data-path="a\\\\b" title="\\`quoted\\`">\\${value}</p>\n  `',
+      ),
+    },
+    {
+      name: 'Converts a whitespace-only file into an empty template literal',
+      filename: inFixtures('probe.ts'),
+      code: component(`templateUrl: './whitespace.html'`),
+      errors: [{ messageId: 'noTemplateUrl' }],
+      output: component('template: ``'),
+    },
+    {
+      name: 'Reports without a fix when the referenced file cannot be read',
+      filename: inFixtures('probe.ts'),
+      code: component(`templateUrl: './missing.html'`),
+      errors: [{ messageId: 'noTemplateUrl' }],
+      output: null,
+    },
+    {
+      name: 'Reports without a fix when the value is not a string literal (identifier)',
+      filename: inFixtures('probe.ts'),
+      code: `
+import { Component } from '@angular/core';
+const url = './short.html';
+@Component({
+  templateUrl: url
+})
+export class Probe {}
+`,
+      errors: [{ messageId: 'noTemplateUrl' }],
+      output: null,
+    },
+    {
+      name: 'Reports without a fix when the value is a template literal',
+      filename: inFixtures('probe.ts'),
+      code: component('templateUrl: `./short.html`'),
+      errors: [{ messageId: 'noTemplateUrl' }],
+      output: null,
+    },
+    {
+      name: 'Reports without a fix when templateUrl uses shorthand property syntax',
+      filename: inFixtures('probe.ts'),
+      code: `
+import { Component } from '@angular/core';
+const templateUrl = './short.html';
+@Component({
+  templateUrl
+})
+export class Probe {}
+`,
+      errors: [{ messageId: 'noTemplateUrl' }],
+      output: null,
     },
     {
       name: 'Detects an aliased import of Component from @angular/core',
@@ -142,7 +205,7 @@ import { Component as Cmp } from '@angular/core';
 })
 export class Probe {}
 `,
-      errors: [{ messageId: 'inline' }],
+      errors: [{ messageId: 'noTemplateUrl' }],
       output: `
 import { Component as Cmp } from '@angular/core';
 @Cmp({
@@ -163,7 +226,7 @@ import * as ng from '@angular/core';
 })
 export class Probe {}
 `,
-      errors: [{ messageId: 'inline' }],
+      errors: [{ messageId: 'noTemplateUrl' }],
       output: `
 import * as ng from '@angular/core';
 @ng.Component({

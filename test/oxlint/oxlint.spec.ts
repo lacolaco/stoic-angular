@@ -107,6 +107,15 @@ describe('oxlint jsPlugins compatibility', () => {
     expect(reports).toHaveLength(2);
   });
 
+  it('reports no-inline-styles', () => {
+    const reports = diagnostics.filter(
+      (d) =>
+        d.code === 'stoic-angular(no-inline-styles)' &&
+        d.filename.startsWith('fixtures/no-inline-styles/'),
+    );
+    expect(reports).toHaveLength(1);
+  });
+
   it('reports no-inline-union in a signature and a type argument, but not in a type alias', () => {
     const reports = diagnostics.filter(
       (d) =>
@@ -123,11 +132,11 @@ describe('oxlint jsPlugins compatibility', () => {
     expect(reports).toHaveLength(1);
   });
 
-  it('reports prefer-inline-template (context.filename and node:fs)', () => {
+  it('reports no-template-url (context.filename and node:fs)', () => {
     const reports = diagnostics.filter(
       (d) =>
-        d.code === 'stoic-angular(prefer-inline-template)' &&
-        d.filename.startsWith('fixtures/prefer-inline-template/'),
+        d.code === 'stoic-angular(no-template-url)' &&
+        d.filename.startsWith('fixtures/no-template-url/'),
     );
     expect(reports).toHaveLength(1);
   });
@@ -149,8 +158,8 @@ describe('oxlint jsPlugins compatibility', () => {
       rmSync(work, { recursive: true, force: true });
     });
 
-    it('rewrites templateUrl to an inline template with prefer-inline-template', () => {
-      const target = 'fixtures/prefer-inline-template';
+    it('rewrites templateUrl to an inline template with no-template-url', () => {
+      const target = 'fixtures/no-template-url';
       runOxlint(work, ['--fix', target]);
       const fixed = readFileSync(path.join(work, target, 'sample.component.ts'), 'utf-8');
       expect(fixed).toContain('template: `');
