@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import type { Linter } from 'eslint';
 import { coreRules, type CoreRuleName } from './core-rules.js';
+import { noChangeHooks } from './rules/angular/no-change-hooks.js';
 import { noDeclarableAccessor } from './rules/angular/no-declarable-accessor.js';
 import { noDeclarablePrivateMethod } from './rules/angular/no-declarable-private-method.js';
 import { noExtraExports } from './rules/angular/no-extra-exports.js';
@@ -27,6 +28,7 @@ export const rules = {
   'call-or-pass': callOrPass,
   'if-only-at-start': ifOnlyAtStart,
   'max-function-lines': maxFunctionLines,
+  'no-change-hooks': noChangeHooks,
   'no-class-inheritance': noClassInheritance,
   'no-declarable-accessor': noDeclarableAccessor,
   'no-declarable-private-method': noDeclarablePrivateMethod,

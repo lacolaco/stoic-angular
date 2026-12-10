@@ -64,6 +64,15 @@ describe('oxlint jsPlugins compatibility', () => {
     expect(reports).toHaveLength(1);
   });
 
+  it('reports no-change-hooks for a component and a directive, but not a pipe', () => {
+    const reports = diagnostics.filter(
+      (d) =>
+        d.code === 'stoic-angular(no-change-hooks)' &&
+        d.filename.startsWith('fixtures/no-change-hooks/'),
+    );
+    expect(reports).toHaveLength(4);
+  });
+
   it('reports no-class-inheritance', () => {
     const reports = diagnostics.filter(
       (d) =>

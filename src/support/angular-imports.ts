@@ -9,19 +9,22 @@ function importedName(specifier: TSESTree.ImportSpecifier): string {
   return imported.type === 'Identifier' ? imported.name : String(imported.value);
 }
 
-function coreImports(program: TSESTree.Program): TSESTree.ImportDeclaration[] {
+function coreImports(program: TSESTree.Program, includeTypes: boolean): TSESTree.ImportDeclaration[] {
   return program.body.filter(
     (node): node is TSESTree.ImportDeclaration =>
       node.type === 'ImportDeclaration' &&
       node.source.value === ANGULAR_CORE &&
-      node.importKind !== 'type',
+      (includeTypes || node.importKind !== 'type'),
   );
 }
 
-function valueSpecifiers(program: TSESTree.Program): Specifier[] {
-  return coreImports(program)
+function importSpecifiers(program: TSESTree.Program, includeTypes: boolean): Specifier[] {
+  return coreImports(program, includeTypes)
     .flatMap((declaration) => declaration.specifiers)
-    .filter((specifier) => !('importKind' in specifier) || specifier.importKind !== 'type');
+    .filter(
+      (specifier) =>
+        includeTypes || !('importKind' in specifier) || specifier.importKind !== 'type',
+    );
 }
 
 function isNamedImport(specifier: Specifier, local: string, name: string): boolean {
@@ -50,6 +53,19 @@ function isCoreIdentifier(specifiers: Specifier[], callee: TSESTree.Identifier, 
   return specifiers.some((specifier) => isNamedImport(specifier, callee.name, name));
 }
 
+function matchesAngularCore(
+  program: TSESTree.Program,
+  node: TSESTree.Node,
+  name: string,
+  includeTypes: boolean,
+): boolean {
+  const specifiers = importSpecifiers(program, includeTypes);
+  if (node.type === 'Identifier') {
+    return isCoreIdentifier(specifiers, node, name);
+  }
+  return node.type === 'MemberExpression' && isCoreMember(specifiers, node, name);
+}
+
 /**
  * Whether the callee refers to the `@angular/core` export `name`, judged only by the import
  * declarations of the file. Handles `import { name }`, `import { name as alias }` and
@@ -60,11 +76,19 @@ export function isAngularCoreExport(
   callee: TSESTree.Node,
   name: string,
 ): boolean {
-  const specifiers = valueSpecifiers(program);
-  if (callee.type === 'Identifier') {
-    return isCoreIdentifier(specifiers, callee, name);
-  }
-  return callee.type === 'MemberExpression' && isCoreMember(specifiers, callee, name);
+  return matchesAngularCore(program, callee, name, false);
+}
+
+/**
+ * Whether `node` refers to the `@angular/core` export `name` as a type or value import.
+ * Handles value imports, `import type`, inline `type` specifiers, aliases, and `ns.name`.
+ */
+export function isAngularCoreType(
+  program: TSESTree.Program,
+  node: TSESTree.Node,
+  name: string,
+): boolean {
+  return matchesAngularCore(program, node, name, true);
 }
 
 /**
