@@ -33,6 +33,12 @@ describe('configure', () => {
     });
   });
 
+  it('enables no-change-hooks with only the severity', () => {
+    expect(configure({ 'no-change-hooks': true }).rules).toEqual({
+      'stoic-angular/no-change-hooks': 'error',
+    });
+  });
+
   it('enables no-class-inheritance with only the severity', () => {
     expect(configure({ 'no-class-inheritance': true }).rules).toEqual({
       'stoic-angular/no-class-inheritance': 'error',
@@ -166,6 +172,14 @@ describe('configure settings types', () => {
     configure({ 'no-else': {} });
     // @ts-expect-error false is not a valid setting
     configure({ 'no-else': false });
+  });
+
+  it('accepts only true for no-change-hooks', () => {
+    configure({ 'no-change-hooks': true });
+    // @ts-expect-error no-change-hooks has no options
+    configure({ 'no-change-hooks': {} });
+    // @ts-expect-error false is not a valid setting
+    configure({ 'no-change-hooks': false });
   });
 
   it('accepts only true for no-class-inheritance', () => {
@@ -303,6 +317,7 @@ describe('settings derived from rule definitions', () => {
       | 'call-or-pass'
       | 'if-only-at-start'
       | 'max-function-lines'
+      | 'no-change-hooks'
       | 'no-class-inheritance'
       | 'no-declarable-accessor'
       | 'no-declarable-private-method'
