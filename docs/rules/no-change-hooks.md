@@ -17,7 +17,7 @@ The rule has no options and provides no autofix. `@Pipe` classes are out of scop
 
 ### Pairing with `@angular-eslint/prefer-signals`
 
-This rule is meant to be used together with `@angular-eslint/prefer-signals`, which forbids decorator-based `@Input()` and requires signal inputs (`input()` / `input.required()`).
+This rule is meant to be used together with `@angular-eslint/prefer-signals`, which forbids decorator-based `@Input()` and requires signal inputs (`input()` / `input.required()`). `defaults()` enables both rules; with `configure()`, enable `@angular-eslint/prefer-signals` alongside this rule.
 
 Both hooks are covered because neither should remain as an imperative fallback once signal inputs are in place:
 
