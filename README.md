@@ -18,9 +18,13 @@ The plugin has no preset config objects (no `configs`). It exposes functions tha
 
 - `defaults(overrides?)` enables every TypeScript rule at once — plugin rules, [core rules](#core-rules), and [@angular-eslint rules](#angular-eslint-rules) alike — with the default options. Use it to adopt the whole discipline and then change or remove what does not fit.
 - `configure(settings)` enables only the rules you list. Use it to adopt the rules one by one, so that every constraint in your project is one you chose.
-- `templateDefaults(overrides?)` enables the [@angular-eslint/template rules](#angular-eslint-rules) (`@angular-eslint/template/prefer-self-closing-tags`) for Angular templates and inline templates.
+- `templateDefaults(overrides?)` enables the [@angular-eslint/template rules](#angular-eslinttemplate-rules) (`@angular-eslint/template/prefer-self-closing-tags`) for Angular templates and inline templates.
 
-Both register the plugin, and the severity is always `error`. A key is a rule name without the `stoic-angular/` prefix, and an unknown name is a type error in a TypeScript config. The examples read TypeScript with the `typescript-eslint` parser.
+`defaults()` and `configure()` register `stoic-angular` and register `@angular-eslint` when they enable an Angular ESLint rule. Use unprefixed names for Stoic Angular and ESLint core rules, and full `@angular-eslint/<name>` keys for Angular ESLint rules.
+
+`templateDefaults()` registers `@angular-eslint/template` when it enables a template rule. Use full `@angular-eslint/template/<name>` keys for its overrides.
+
+All three functions enable rules at the `error` severity. TypeScript configs reject unknown keys.
 
 #### `defaults`
 
