@@ -15,6 +15,7 @@
     "stoic-angular/no-inline-union": "error",
     "stoic-angular/no-legacy-animations": "error",
     "stoic-angular/no-legacy-forms": "error",
+    "stoic-angular/no-legacy-http": "error",
     "stoic-angular/no-switch": "error",
     "stoic-angular/no-template-url": "error"
   }

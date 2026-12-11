@@ -87,6 +87,7 @@ describe('smoke test: enabling every rule through defaults in defineConfig exten
     expect(ruleIds.has(ruleId)).toBe(true);
     expect(ruleIds.has('no-nested-ternary')).toBe(true);
     expect(ruleIds.has('stoic-angular/no-detect-changes')).toBe(true);
+    expect(ruleIds.has('stoic-angular/no-legacy-http')).toBe(true);
     expect(messages.some((m) => m.fatal)).toBe(false);
   });
 

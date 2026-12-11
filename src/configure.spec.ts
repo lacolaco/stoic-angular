@@ -143,6 +143,12 @@ describe('configure', () => {
     });
   });
 
+  it('enables no-legacy-http with only the severity', () => {
+    expect(configure({ 'no-legacy-http': true }).rules).toEqual({
+      'stoic-angular/no-legacy-http': 'error',
+    });
+  });
+
   it('enables no-template-url with only the severity', () => {
     expect(configure({ 'no-template-url': true }).rules).toEqual({
       'stoic-angular/no-template-url': 'error',
@@ -350,6 +356,14 @@ describe('configure settings types', () => {
     configure({ 'no-detect-changes': false });
   });
 
+  it('accepts only true for no-legacy-http', () => {
+    configure({ 'no-legacy-http': true });
+    // @ts-expect-error no-legacy-http has no options
+    configure({ 'no-legacy-http': {} });
+    // @ts-expect-error false is not a valid setting
+    configure({ 'no-legacy-http': false });
+  });
+
   it('accepts only true for no-template-url', () => {
     configure({ 'no-template-url': true });
     // @ts-expect-error no-template-url has no options
@@ -503,6 +517,7 @@ describe('settings derived from rule definitions', () => {
       | 'no-inline-union'
       | 'no-legacy-animations'
       | 'no-legacy-forms'
+      | 'no-legacy-http'
       | 'no-switch'
       | 'no-template-url'
       | 'no-nested-ternary'
@@ -537,6 +552,12 @@ describe('defaults', () => {
     const rule = 'stoic-angular/no-detect-changes';
     expect(defaults().rules).toHaveProperty([rule], 'error');
     expect(defaults({ 'no-detect-changes': false }).rules).not.toHaveProperty([rule]);
+  });
+
+  it('enables no-legacy-http by default and accepts false to omit it', () => {
+    const rule = 'stoic-angular/no-legacy-http';
+    expect(defaults().rules).toHaveProperty([rule], 'error');
+    expect(defaults({ 'no-legacy-http': false }).rules).not.toHaveProperty([rule]);
   });
 
   it('is exposed on the plugin object', () => {
