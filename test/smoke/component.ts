@@ -1,5 +1,6 @@
 // @ts-nocheck -- @angular/core is not installed in this repository
-import { Component, EventEmitter, HostBinding, HostListener, Injectable, Input, Output, Pipe, PipeTransform } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Component, EventEmitter, HostBinding, HostListener, Injectable, Input, Output, Pipe, PipeTransform, inject } from '@angular/core';
 
 @Component({
   selector: 'app-sample',
@@ -10,6 +11,7 @@ export class SampleComponent {
   @Output() changed = new EventEmitter<void>();
   @HostBinding('class.active') active = false;
   @HostListener('click') onClick(): void {}
+  readonly http = inject(HttpClient);
 }
 
 @Injectable({ providedIn: 'root' })

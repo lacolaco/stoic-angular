@@ -5,10 +5,10 @@ An ESLint plugin that imposes strict design constraints on Angular projects thro
 ## Installation
 
 ```sh
-pnpm add -D eslint-plugin-stoic-angular @angular-eslint/eslint-plugin @angular-eslint/eslint-plugin-template
+pnpm add -D eslint-plugin-stoic-angular @angular-eslint/eslint-plugin @angular-eslint/eslint-plugin-template @typescript-eslint/parser typescript@~6.0.2
 ```
 
-It requires ESLint 10 (`eslint@^10.0.0`), `@angular-eslint/eslint-plugin@^22.0.0`, and `@angular-eslint/eslint-plugin-template@^22.0.0` as peer dependencies.
+It requires ESLint 10 (`eslint@^10.0.0`), `@angular-eslint/eslint-plugin@^22.0.0`, `@angular-eslint/eslint-plugin-template@^22.0.0`, and TypeScript (`>=4.8.4 <6.1.0`) as peer dependencies.
 
 ## Usage
 
@@ -28,7 +28,7 @@ All three functions enable rules at the `error` severity. TypeScript configs rej
 
 #### `defaults`
 
-`defaults()` enables `no-detect-changes`, which requires TypeScript type information. Use `@typescript-eslint/parser` with `parserOptions.projectService: true` and include the linted files in a TypeScript project. For syntax-only linting, use `stoicAngular.defaults({ 'no-detect-changes': false })`. See the [typed linting setup](https://typescript-eslint.io/getting-started/typed-linting/).
+`defaults()` enables [`no-detect-changes`](docs/rules/no-detect-changes.md) and [`no-declarable-http-client`](docs/rules/no-declarable-http-client.md), which require TypeScript type information. Use `@typescript-eslint/parser` with `parserOptions.projectService: true` and include the linted files in a TypeScript project. For syntax-only linting, use `stoicAngular.defaults({ 'no-detect-changes': false, 'no-declarable-http-client': false })`. The same parser setup is required when enabling either rule through `configure()`. See the [typed linting setup](https://typescript-eslint.io/getting-started/typed-linting/).
 
 ```js
 // eslint.config.js
@@ -171,6 +171,7 @@ See [oxlint compatibility](docs/oxlint-compatibility.md) for what has been verif
 | [no-change-hooks](docs/rules/no-change-hooks.md)                           | Forbids ngOnChanges and ngDoCheck lifecycle hooks in Angular components and directives and requires computed, linkedSignal, or effect with signal inputs instead. |    |    |
 | [no-class-inheritance](docs/rules/no-class-inheritance.md)                 | Forbids inheriting from classes and requires sharing implementation through delegation.                                                                           |    |    |
 | [no-declarable-accessor](docs/rules/no-declarable-accessor.md)             | Forbids getters and setters in Angular components, directives and pipes and requires signals, signal inputs or methods instead.                                   |    |    |
+| [no-declarable-http-client](docs/rules/no-declarable-http-client.md)       | Forbids injecting HttpClient in Angular components and directives.                                                                                                |    | 💭 |
 | [no-declarable-private-method](docs/rules/no-declarable-private-method.md) | Forbids private methods in Angular components, directives and pipes and requires moving the logic to collaborating objects.                                       |    |    |
 | [no-detect-changes](docs/rules/no-detect-changes.md)                       | Requires await fixture.whenStable() instead of calling ComponentFixture.detectChanges().                                                                          |    | 💭 |
 | [no-else](docs/rules/no-else.md)                                           | Disallows combining if and else.                                                                                                                                  |    |    |

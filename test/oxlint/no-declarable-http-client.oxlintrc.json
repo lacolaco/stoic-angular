@@ -1,0 +1,7 @@
+{
+  "jsPlugins": [{ "name": "stoic-angular", "specifier": "../../dist/index.js" }],
+  "rules": {
+    "stoic-angular/no-declarable-http-client": "error",
+    "stoic-angular/no-class-inheritance": "error"
+  }
+}

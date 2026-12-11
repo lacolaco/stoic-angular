@@ -89,6 +89,12 @@ describe('configure', () => {
     });
   });
 
+  it('enables no-declarable-http-client with only the severity', () => {
+    expect(configure({ 'no-declarable-http-client': true }).rules).toEqual({
+      'stoic-angular/no-declarable-http-client': 'error',
+    });
+  });
+
   it('enables no-declarable-private-method with only the severity', () => {
     expect(configure({ 'no-declarable-private-method': true }).rules).toEqual({
       'stoic-angular/no-declarable-private-method': 'error',
@@ -281,6 +287,14 @@ describe('configure settings types', () => {
     configure({ 'no-declarable-private-method': { allowPipe: 'yes' } });
     // @ts-expect-error false is not a valid setting
     configure({ 'no-declarable-private-method': false });
+  });
+
+  it('accepts only true for no-declarable-http-client', () => {
+    configure({ 'no-declarable-http-client': true });
+    // @ts-expect-error no-declarable-http-client has no options
+    configure({ 'no-declarable-http-client': {} });
+    // @ts-expect-error false is not a valid setting
+    configure({ 'no-declarable-http-client': false });
   });
 
   it('accepts only true for no-extra-exports', () => {
@@ -480,6 +494,7 @@ describe('settings derived from rule definitions', () => {
       | 'no-change-hooks'
       | 'no-class-inheritance'
       | 'no-declarable-accessor'
+      | 'no-declarable-http-client'
       | 'no-declarable-private-method'
       | 'no-detect-changes'
       | 'no-else'
@@ -506,6 +521,13 @@ describe('defaults', () => {
   const pluginRuleKeys = Object.keys(rules).map((name) => `stoic-angular/${name}`);
   const angularEslintRuleKeys = angularEslintRules.map((name) => `@angular-eslint/${name}`);
   const allKeys = [...pluginRuleKeys, ...coreRules, ...angularEslintRuleKeys].sort();
+
+  it('enables no-declarable-http-client by default and allows opting out', () => {
+    expect(defaults().rules).toHaveProperty(['stoic-angular/no-declarable-http-client'], 'error');
+    expect(defaults({ 'no-declarable-http-client': false }).rules).not.toHaveProperty([
+      'stoic-angular/no-declarable-http-client',
+    ]);
+  });
 
   it('includes no-inline-union', () => {
     expect(defaults().rules).toHaveProperty(['stoic-angular/no-inline-union'], 'error');
