@@ -33,6 +33,7 @@ Other findings:
   - `@angular-eslint/prefer-host-metadata-property`: runs and reports `@HostBinding` and `@HostListener`.
   - `@angular-eslint/prefer-service-decorator`: runs, reports `@Injectable({ providedIn: 'root' })`, and supports `--fix` to rewrite it to `@Service()` and update the `@angular/core` import.
   - `@angular-eslint/no-pipe-impure`: runs and reports `pure: false` on `@Pipe`.
+- Importing `@angular-eslint/eslint-plugin-template` from `dist/index.js` does not break loading `stoic-angular` in oxlint, and `@angular-eslint/template/prefer-self-closing-tags` is not re-exported in `stoic-angular`'s `rules` object. `@angular-eslint/template/prefer-self-closing-tags` is **unsupported** in oxlint: oxlint does not lint `.html` files (`No files found to lint`), and it does not support custom parsers (`@angular-eslint/template-parser`) or ESLint processors (`processInlineTemplates`), so running the rule against `.ts` files fails with `You have used a rule which requires '@angular-eslint/template-parser' to be used as the 'parser' in your ESLint config.` (verified in `test/oxlint/oxlint.spec.ts`).
 
 ## How to verify
 

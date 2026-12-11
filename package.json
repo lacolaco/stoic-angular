@@ -54,13 +54,15 @@
   },
   "peerDependencies": {
     "@angular-eslint/eslint-plugin": "^22.0.0",
+    "@angular-eslint/eslint-plugin-template": "^22.0.0",
     "eslint": "^10.0.0"
   },
   "devDependencies": {
     "@angular-eslint/eslint-plugin": "^22.8.0",
+    "@angular-eslint/eslint-plugin-template": "^22.8.0",
     "@types/node": "^26.2.0",
     "@typescript-eslint/parser": "^8.67.0",
-    "@typescript-eslint/rule-tester": "^8.67.0",
+    "@typescript-eslint/rule-tester": "^8.75.0",
     "angular-eslint": "^22.8.0",
     "eslint": "^10.6.0",
     "eslint-doc-generator": "^3.7.1",
