@@ -179,6 +179,9 @@ importers:
       '@angular-eslint/eslint-plugin-template':
         specifier: ^22.8.0
         version: 22.8.0(@angular-eslint/template-parser@22.8.0(eslint@10.11.0(supports-color@7.2.0))(typescript@6.0.3))(@typescript-eslint/types@8.71.0)(@typescript-eslint/utils@8.71.0(eslint@10.11.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(eslint@10.11.0(supports-color@7.2.0))(typescript@6.0.3)
+      '@angular/common':
+        specifier: 22.0.0
+        version: 22.0.0(@angular/core@22.0.0(rxjs@7.8.2))(rxjs@7.8.2)
       '@angular/core':
         specifier: 22.0.0
         version: 22.0.0(rxjs@7.8.2)
@@ -273,6 +276,13 @@ packages:
       '@typescript-eslint/utils': ^8.0.0
       eslint: ^9.0.0 || ^10.0.0
       typescript: '*'
+
+  '@angular/common@22.0.0':
+    resolution: {integrity: sha512-O9Qk60/OQQuZXMeXRfOpsq+/B609nd5KIxjSZFddRQUfSMZrdvVDNK0irjgYVKGDkMx3dqCiQ8a4nAIdGy7V6A==}
+    engines: {node: ^22.22.3 || ^24.15.0 || >=26.0.0}
+    peerDependencies:
+      '@angular/core': 22.0.0
+      rxjs: ^6.5.3 || ^7.4.0
 
   '@angular/core@22.0.0':
     resolution: {integrity: sha512-H4lzunB+LUNylQ3hZGYWDz1NfNAdFzPdOadwuS6VpPyxF4Ti0MLyAfx7NDnyTrmdY2/PFx8I6jXrveNlIsORXg==}
@@ -1723,6 +1733,12 @@ snapshots:
       '@typescript-eslint/utils': 8.71.0(eslint@10.11.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
       eslint: 10.11.0(supports-color@7.2.0)
       typescript: 6.0.3
+
+  '@angular/common@22.0.0(@angular/core@22.0.0(rxjs@7.8.2))(rxjs@7.8.2)':
+    dependencies:
+      '@angular/core': 22.0.0(rxjs@7.8.2)
+      rxjs: 7.8.2
+      tslib: 2.9.1
 
   '@angular/core@22.0.0(rxjs@7.8.2)':
     dependencies:

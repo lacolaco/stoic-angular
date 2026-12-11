@@ -15,6 +15,7 @@ import {
 import { coreRules, type CoreRuleName } from './core-rules.js';
 import { noChangeHooks } from './rules/angular/no-change-hooks.js';
 import { noDeclarableAccessor } from './rules/angular/no-declarable-accessor.js';
+import { noDeclarableHttpClient } from './rules/angular/no-declarable-http-client.js';
 import { noDeclarablePrivateMethod } from './rules/angular/no-declarable-private-method.js';
 import { noDetectChanges } from './rules/angular/no-detect-changes.js';
 import { noExtraExports } from './rules/angular/no-extra-exports.js';
@@ -49,6 +50,7 @@ export const rules = {
   'no-change-hooks': noChangeHooks,
   'no-class-inheritance': noClassInheritance,
   'no-declarable-accessor': noDeclarableAccessor,
+  'no-declarable-http-client': noDeclarableHttpClient,
   'no-declarable-private-method': noDeclarablePrivateMethod,
   'no-detect-changes': noDetectChanges,
   'no-else': noElse,

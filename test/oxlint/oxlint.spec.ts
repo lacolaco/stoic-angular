@@ -96,6 +96,33 @@ describe('oxlint jsPlugins compatibility', () => {
     expect(reports).toHaveLength(3);
   });
 
+  it('replaces stoic-angular diagnostics with plugin errors when no-declarable-http-client is enabled', () => {
+    const reports = runOxlint(
+      here,
+      ['fixtures/no-declarable-http-client', 'fixtures/no-class-inheritance'],
+      'no-declarable-http-client.oxlintrc.json',
+    );
+    expect(reports.map(({ filename }) => filename).sort()).toEqual([
+      'fixtures/no-class-inheritance/sample.ts',
+      'fixtures/no-declarable-http-client/sample.ts',
+    ]);
+    for (const { message } of reports) {
+      expect(message).toMatch(/^Error running JS plugin\./);
+      expect(message).toContain('requires type information');
+    }
+    const { status } = spawnSync(
+      oxlintBin,
+      [
+        '-c',
+        'no-declarable-http-client.oxlintrc.json',
+        'fixtures/no-declarable-http-client',
+        'fixtures/no-class-inheritance',
+      ],
+      { cwd: here, encoding: 'utf-8' },
+    );
+    expect(status).toBe(1);
+  });
+
   it('reports no-declarable-private-method for a component, a directive and a pipe', () => {
     const reports = diagnostics.filter(
       (d) =>
