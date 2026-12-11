@@ -145,6 +145,15 @@ describe('oxlint jsPlugins compatibility', () => {
     }
   });
 
+  it('reports no-declarable-suffix for named, namespace and bare decorators on declarations and named class expressions', () => {
+    const reports = diagnostics.filter(
+      (d) =>
+        d.code === 'stoic-angular(no-declarable-suffix)' &&
+        d.filename.startsWith('fixtures/no-declarable-suffix/'),
+    );
+    expect(reports).toHaveLength(6);
+  });
+
   it('reports no-else', () => {
     const reports = diagnostics.filter(
       (d) => d.code === 'stoic-angular(no-else)' && d.filename.startsWith('fixtures/no-else/'),

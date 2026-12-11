@@ -15,6 +15,7 @@ Verified with oxlint 1.86.0 (JS plugins, alpha) on Node.js 22. The built plugin 
 | `no-declarable-accessor` | yes | `ClassDeclaration` decorators, `sourceCode.ast` import declarations |
 | `no-declarable-http-client` | yes | `CallExpression` and constructor `MethodDefinition` nodes, `sourceCode.getScope` import bindings |
 | `no-declarable-private-method` | yes | `ClassDeclaration` decorators, `sourceCode.ast` import declarations |
+| `no-declarable-suffix` | yes | `ClassDeclaration` and named `ClassExpression` decorators and identifiers, `sourceCode.getScope` with import bindings |
 | `no-detect-changes` | no | Leave this rule disabled in oxlint. It requires TypeScript parser services. Enabling it replaces all `stoic-angular` diagnostics for every linted file with `Error running JS plugin`. |
 | `no-effect-signal-write` | no | Enabling the rule replaces all `stoic-angular` diagnostics on every linted file with `Error running JS plugin` due to missing type information. oxlint exits with status 1. |
 | `no-else` | yes | `sourceCode.getFirstToken` |

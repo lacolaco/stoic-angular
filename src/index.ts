@@ -18,6 +18,7 @@ import { noCustomPipe } from './rules/angular/no-custom-pipe.js';
 import { noDeclarableAccessor } from './rules/angular/no-declarable-accessor.js';
 import { noDeclarableHttpClient } from './rules/angular/no-declarable-http-client.js';
 import { noDeclarablePrivateMethod } from './rules/angular/no-declarable-private-method.js';
+import { noDeclarableSuffix } from './rules/angular/no-declarable-suffix.js';
 import { noDetectChanges } from './rules/angular/no-detect-changes.js';
 import { noEffectSignalWrite } from './rules/angular/no-effect-signal-write.js';
 import { noExtraExports } from './rules/angular/no-extra-exports.js';
@@ -57,6 +58,7 @@ export const rules = {
   'no-declarable-accessor': noDeclarableAccessor,
   'no-declarable-http-client': noDeclarableHttpClient,
   'no-declarable-private-method': noDeclarablePrivateMethod,
+  'no-declarable-suffix': noDeclarableSuffix,
   'no-detect-changes': noDetectChanges,
   'no-effect-signal-write': noEffectSignalWrite,
   'no-else': noElse,
