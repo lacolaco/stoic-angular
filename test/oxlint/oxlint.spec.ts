@@ -11,6 +11,9 @@ const root = path.resolve(here, '../..');
 const oxlintBin = path.join(root, 'node_modules/.bin/oxlint');
 const distEntry = path.join(root, 'dist/index.js');
 const angularEslintEntry = createRequire(import.meta.url).resolve('@angular-eslint/eslint-plugin');
+const angularEslintTemplateEntry = createRequire(import.meta.url).resolve(
+  '@angular-eslint/eslint-plugin-template',
+);
 
 interface Diagnostic {
   code: string;
@@ -345,6 +348,62 @@ describe('oxlint jsPlugins compatibility', () => {
       expect(fixed).toContain("import { Service } from '@angular/core';");
       expect(fixed).toContain('@Service()');
       expect(fixed).not.toContain('Injectable');
+    });
+  });
+
+  describe('@angular-eslint/template/prefer-self-closing-tags', () => {
+    let work = '';
+    const sampleSource = [
+      "import { Component } from '@angular/core';",
+      "@Component({ selector: 'app-sample', template: '<app-foo></app-foo>' })",
+      'export class SampleComponent {}',
+      '',
+    ].join('\n');
+
+    beforeAll(() => {
+      work = mkdtempSync(path.join(tmpdir(), 'stoic-oxlint-ng-tpl-'));
+      writeFileSync(path.join(work, 'sample.component.ts'), sampleSource);
+      writeFileSync(path.join(work, 'sample.html'), '<app-foo></app-foo>\n');
+      writeFileSync(
+        path.join(work, '.oxlintrc.json'),
+        JSON.stringify({
+          jsPlugins: [{ name: '@angular-eslint/template', specifier: angularEslintTemplateEntry }],
+          rules: { '@angular-eslint/template/prefer-self-closing-tags': 'error' },
+        }),
+      );
+    });
+
+    afterAll(() => {
+      rmSync(work, { recursive: true, force: true });
+    });
+
+    it('is not re-exported under stoic-angular rules', async () => {
+      const built = (await import(distEntry)) as { default: { rules: Record<string, unknown> } };
+      expect(built.default.rules).not.toHaveProperty('prefer-self-closing-tags');
+      expect(built.default.rules).not.toHaveProperty('@angular-eslint/template/prefer-self-closing-tags');
+    });
+
+    it('skips .html files because oxlint does not lint HTML templates', () => {
+      const result = spawnSync(
+        oxlintBin,
+        ['-c', '.oxlintrc.json', '--format', 'json', 'sample.html'],
+        { cwd: work, encoding: 'utf-8' },
+      );
+      expect(result.stdout).toContain('No files found to lint');
+      const jsonStart = result.stdout.indexOf('{');
+      const parsed = JSON.parse(result.stdout.slice(jsonStart)) as {
+        diagnostics: Diagnostic[];
+        number_of_files: number;
+      };
+      expect(parsed.number_of_files).toBe(0);
+      expect(parsed.diagnostics).toEqual([]);
+    });
+
+    it('fails on .ts files because oxlint cannot run @angular-eslint/template-parser or extract inline templates', () => {
+      const reports = runOxlint(work, ['sample.component.ts']);
+      expect(
+        reports.some((d) => d.message.includes("requires '@angular-eslint/template-parser'")),
+      ).toBe(true);
     });
   });
 });

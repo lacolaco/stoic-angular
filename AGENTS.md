@@ -27,9 +27,10 @@ Everything in this repository and everything published from it is written in Eng
 
 - `src/rules/<category>/`: one rule per file, with its spec next to it (currently `functions/`, `classes/`, `types/` and `angular/`)
 - `src/support/`: shared helpers; every rule is created through `createRule` in `create-rule.ts`
-- `src/index.ts`: the plugin object (`meta`, `rules` and `configure`)
+- `src/index.ts`: the plugin object (`meta`, `rules`, `configure`, `defaults`, and `templateDefaults`)
 - `src/core-rules.ts`: the ESLint core rules that `configure` can enable (`coreRules`)
 - `src/angular-eslint-rules.ts`: the `@angular-eslint` rules that `configure` and `defaults` can enable (`angularEslintRules`)
+- `src/angular-eslint-template-rules.ts`: the `@angular-eslint/template` rules that `templateDefaults` enables (`angularEslintTemplateRules`)
 - `src/support/configure.ts`: the types and the builder behind `configure`
 - `test/smoke/`: enables a rule in a flat config and lints a sample through the `ESLint` class
 - `test/oxlint/`: runs the built plugin under oxlint (see `docs/oxlint-compatibility.md`)
@@ -42,12 +43,13 @@ A rule that uses type information sets `meta.docs.requiresTypeChecking: true`, s
 
 The plugin does not export `configs` (no `recommended`, no `all`). Every rule imposes a strict constraint, and users should know what they enable. Do not add preset config objects.
 
-There are two ways to enable rules, and both are functions on the plugin object (and named exports):
+There are three functions on the plugin object (and named exports) that return flat config objects without a `files` key:
 
 - `configure(settings)` enables only the chosen rules.
 - `defaults(overrides?)` enables every plugin rule, every core rule in `coreRules`, and every `@angular-eslint` rule in `angularEslintRules` with its default options. `overrides` changes the options of a rule, or leaves it out with `false`.
+- `templateDefaults(overrides?)` enables every `@angular-eslint/template` rule in `angularEslintTemplateRules` for template files (`**/*.html` and inline templates extracted by `processInlineTemplates`), because template rules require `@angular-eslint/template-parser` and cannot live in `configure()` or `defaults()`.
 
-Adding a rule to `rules`, a core rule to `coreRules`, or an `@angular-eslint` rule to `angularEslintRules` reaches both automatically. Do not list rule names by hand in either function.
+Adding a rule to `rules`, a core rule to `coreRules`, or an `@angular-eslint` rule to `angularEslintRules` reaches `configure` and `defaults` automatically; adding a template rule to `angularEslintTemplateRules` reaches `templateDefaults` automatically. Do not list rule names by hand in those functions.
 
 ## `configure`
 
@@ -68,6 +70,12 @@ To add one, append its name to `coreRules` in `src/core-rules.ts`. The setting t
 `configure` and `defaults` also enable selected rules from `@angular-eslint/eslint-plugin`, which is a required peer dependency (`^22.0.0`). An `@angular-eslint` rule is keyed in `configure()` and `defaults()` by its full `@angular-eslint/<name>` name. When at least one `@angular-eslint` rule is enabled, the returned config also registers `@angular-eslint` in `plugins` using the plugin object imported from `@angular-eslint/eslint-plugin`, matching what `angular-eslint` configs register so both can be combined without a plugin redefinition error.
 
 To add one, append its name (without the `@angular-eslint/` prefix) to `angularEslintRules` in `src/angular-eslint-rules.ts`. The setting type follows from `typeof angularEslintPlugin.rules`, so a misspelled name fails to compile and option types are never written by hand. Then add the rule to the `@angular-eslint rules` list in `README.md` (outside the generated section, so write it by hand) and cover it in `src/configure.spec.ts` and the smoke test.
+
+### `@angular-eslint/template` rules
+
+`templateDefaults(overrides?)` enables selected rules from `@angular-eslint/eslint-plugin-template`, which is a required peer dependency (`^22.0.0`). An `@angular-eslint/template` rule is keyed by its full `@angular-eslint/template/<name>` name. When at least one rule is enabled, the returned config registers `@angular-eslint/template` in `plugins` using the plugin object imported from `@angular-eslint/eslint-plugin-template`, matching what `angular-eslint` configs register so both can be combined in either order without a plugin redefinition error. `templateDefaults()` omits `files` and `languageOptions.parser` so users combine it with `...angular.configs.templateRecommended` inside a `files: ['**/*.html']` block.
+
+To add one, append its name (without the `@angular-eslint/template/` prefix) to `angularEslintTemplateRules` in `src/angular-eslint-template-rules.ts`. The setting type follows from `typeof angularEslintTemplatePlugin.rules`, so a misspelled name fails to compile and option types are never written by hand. Then document it in `README.md` and cover it in `src/configure.spec.ts` and `test/smoke/smoke.spec.ts`.
 
 ## Commits
 

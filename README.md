@@ -5,21 +5,26 @@ An ESLint plugin that imposes strict design constraints on Angular projects thro
 ## Installation
 
 ```sh
-pnpm add -D eslint-plugin-stoic-angular @angular-eslint/eslint-plugin
+pnpm add -D eslint-plugin-stoic-angular @angular-eslint/eslint-plugin @angular-eslint/eslint-plugin-template
 ```
 
-It requires ESLint 10 (`eslint@^10.0.0`) and `@angular-eslint/eslint-plugin@^22.0.0` as peer dependencies.
+It requires ESLint 10 (`eslint@^10.0.0`), `@angular-eslint/eslint-plugin@^22.0.0`, and `@angular-eslint/eslint-plugin-template@^22.0.0` as peer dependencies.
 
 ## Usage
 
 ### ESLint
 
-The plugin has no preset config objects (no `configs`). It has two functions that return a flat config, and you pick the one that fits how you adopt the rules:
+The plugin has no preset config objects (no `configs`). It exposes functions that return flat config objects without a `files` key:
 
-- `defaults(overrides?)` enables every rule at once — plugin rules, [core rules](#core-rules), and [@angular-eslint rules](#angular-eslint-rules) alike — with the default options. Use it to adopt the whole discipline and then change or remove what does not fit.
+- `defaults(overrides?)` enables every TypeScript rule at once — plugin rules, [core rules](#core-rules), and [@angular-eslint rules](#angular-eslint-rules) alike — with the default options. Use it to adopt the whole discipline and then change or remove what does not fit.
 - `configure(settings)` enables only the rules you list. Use it to adopt the rules one by one, so that every constraint in your project is one you chose.
+- `templateDefaults(overrides?)` enables the [@angular-eslint/template rules](#angular-eslinttemplate-rules) (`@angular-eslint/template/prefer-self-closing-tags`) for Angular templates and inline templates.
 
-Both register the plugin, and the severity is always `error`. A key is a rule name without the `stoic-angular/` prefix, and an unknown name is a type error in a TypeScript config. The examples read TypeScript with the `typescript-eslint` parser.
+`defaults()` and `configure()` register `stoic-angular` and register `@angular-eslint` when they enable an Angular ESLint rule. Use unprefixed names for Stoic Angular and ESLint core rules, and full `@angular-eslint/<name>` keys for Angular ESLint rules.
+
+`templateDefaults()` registers `@angular-eslint/template` when it enables a template rule. Use full `@angular-eslint/template/<name>` keys for its overrides.
+
+All three functions enable rules at the `error` severity. TypeScript configs reject unknown keys.
 
 #### `defaults`
 
@@ -65,9 +70,35 @@ export default defineConfig({
 - The same call also enables the ESLint core rules listed under [Core rules](#core-rules). Their keys have no prefix, and they are enabled under their own names (`no-nested-ternary`, not `stoic-angular/no-nested-ternary`).
 - The same call also enables the `@angular-eslint` rules listed under [@angular-eslint rules](#angular-eslint-rules) using their full names (`@angular-eslint/prefer-signals`). When at least one is enabled, the returned config also registers the `@angular-eslint` plugin using the same object from `@angular-eslint/eslint-plugin` so it can be combined with `angular-eslint` configs without redefining the plugin.
 
+#### `templateDefaults`
+
+Template rules require `@angular-eslint/template-parser`, so they live in a separate config block for `**/*.html` rather than in `defaults()` or `configure()`. Pair `templateDefaults()` with `...angular.configs.templateRecommended` inside a `files: ['**/*.html']` block, and add `processor: angular.processInlineTemplates` to your `**/*.ts` block so that inline templates (enforced by `no-template-url`) are extracted and linted too:
+
+```js
+// eslint.config.js
+import angular from 'angular-eslint';
+import { defineConfig } from 'eslint/config';
+import stoicAngular from 'eslint-plugin-stoic-angular';
+
+export default defineConfig(
+  {
+    files: ['**/*.ts'],
+    extends: [...angular.configs.tsRecommended, stoicAngular.defaults()],
+    processor: angular.processInlineTemplates,
+  },
+  {
+    files: ['**/*.html'],
+    extends: [...angular.configs.templateRecommended, stoicAngular.templateDefaults()],
+  },
+);
+```
+
+- `templateDefaults()` returns `{ plugins, rules }` without `files` or `languageOptions.parser`. It registers `@angular-eslint/template` using the same plugin object from `@angular-eslint/eslint-plugin-template`, so it can appear before or after `...angular.configs.templateRecommended` without redefining the plugin.
+- Pass `false` for a rule to leave it out, for example `stoicAngular.templateDefaults({ '@angular-eslint/template/prefer-self-closing-tags': false })`.
+
 #### Limit the files
 
-`defaults()` and `configure()` return `{ plugins, rules }` without `files`, so on their own they apply to every file that ESLint lints. Narrow them with `files` and `ignores` on the `defineConfig` entry, for example to lint only `src/` and skip the specs:
+`defaults()`, `configure()`, and `templateDefaults()` return `{ plugins, rules }` without `files`, so on their own they apply to every file that ESLint lints. Narrow them with `files` and `ignores` on the `defineConfig` entry, for example to lint only `src/` and skip the specs:
 
 ```js
 export default defineConfig({
@@ -168,6 +199,14 @@ See [oxlint compatibility](docs/oxlint-compatibility.md) for what has been verif
 - [`@angular-eslint/no-pipe-impure`](https://github.com/angular-eslint/angular-eslint/blob/main/packages/eslint-plugin/docs/rules/no-pipe-impure.md): Disallows impure pipes (`pure: false`). Takes no options.
 
 To add another `@angular-eslint` rule in this repository, append its name (without the `@angular-eslint/` prefix) to `angularEslintRules` in `src/angular-eslint-rules.ts` and document it in this list.
+
+### `@angular-eslint/template` rules
+
+`templateDefaults` enables the following `@angular-eslint/template` rules under their full `@angular-eslint/template/<name>` keys. `@angular-eslint/eslint-plugin-template` (`^22.0.0`) is a required peer dependency, and the `@angular-eslint/template` plugin is registered in the returned config whenever at least one of these rules is enabled.
+
+- [`@angular-eslint/template/prefer-self-closing-tags`](https://github.com/angular-eslint/angular-eslint/blob/main/packages/eslint-plugin-template/docs/rules/prefer-self-closing-tags.md): Requires self-closing tags for elements with a closing tag and no content (components, `<ng-content>`, and `<ng-template>`).
+
+To add another `@angular-eslint/template` rule in this repository, append its name (without the `@angular-eslint/template/` prefix) to `angularEslintTemplateRules` in `src/angular-eslint-template-rules.ts` and document it in this list.
 
 ## License
 

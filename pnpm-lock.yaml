@@ -176,6 +176,9 @@ importers:
       '@angular-eslint/eslint-plugin':
         specifier: ^22.8.0
         version: 22.8.0(@typescript-eslint/utils@8.71.0(eslint@10.11.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(eslint@10.11.0(supports-color@7.2.0))(typescript@6.0.3)
+      '@angular-eslint/eslint-plugin-template':
+        specifier: ^22.8.0
+        version: 22.8.0(@angular-eslint/template-parser@22.8.0(eslint@10.11.0(supports-color@7.2.0))(typescript@6.0.3))(@typescript-eslint/types@8.71.0)(@typescript-eslint/utils@8.71.0(eslint@10.11.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(eslint@10.11.0(supports-color@7.2.0))(typescript@6.0.3)
       '@types/node':
         specifier: ^26.2.0
         version: 26.6.3

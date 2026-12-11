@@ -1,9 +1,19 @@
 import angularEslintPlugin from '@angular-eslint/eslint-plugin';
+import angularEslintTemplatePlugin from '@angular-eslint/eslint-plugin-template';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { angularEslintRules, type AngularEslintRuleName } from './angular-eslint-rules';
+import {
+  angularEslintTemplateRules,
+  type AngularEslintTemplateRuleName,
+} from './angular-eslint-template-rules';
 import { coreRules, type CoreRuleName } from './core-rules';
-import plugin, { configure, defaults, rules } from './index';
-import type { ConfigureSettings, CoreRuleSetting, DefaultsOverrides } from './support/configure';
+import plugin, { configure, defaults, rules, templateDefaults } from './index';
+import type {
+  ConfigureSettings,
+  CoreRuleSetting,
+  DefaultsOverrides,
+  TemplateDefaultsOverrides,
+} from './support/configure';
 import type { Linter } from 'eslint';
 
 describe('configure', () => {
@@ -666,5 +676,75 @@ describe('defaults overrides types', () => {
     expectTypeOf<keyof DefaultsOverrides<typeof rules, CoreRuleName, AngularEslintRuleName>>().toEqualTypeOf<
       keyof ConfigureSettings<typeof rules, CoreRuleName, AngularEslintRuleName>
     >();
+  });
+});
+
+describe('templateDefaults', () => {
+  const templateRuleKeys = angularEslintTemplateRules.map((name) => `@angular-eslint/template/${name}`);
+
+  it('is exposed on the plugin object', () => {
+    expect(plugin.templateDefaults).toBe(templateDefaults);
+  });
+
+  it('registers @angular-eslint/template and enables every template rule as error without a files key', () => {
+    const config = templateDefaults();
+    expect(config.files).toBeUndefined();
+    expect(config.plugins?.['@angular-eslint/template']).toBe(angularEslintTemplatePlugin);
+    expect(config.plugins?.['stoic-angular']).toBeUndefined();
+    expect(config.plugins?.['@angular-eslint']).toBeUndefined();
+    expect(Object.keys(config.rules ?? {}).sort()).toEqual([...templateRuleKeys].sort());
+    expect(config.rules?.['@angular-eslint/template/prefer-self-closing-tags']).toBe('error');
+  });
+
+  it('treats an empty object and true like no override', () => {
+    expect(templateDefaults({})).toEqual(templateDefaults());
+    expect(templateDefaults({ '@angular-eslint/template/prefer-self-closing-tags': true })).toEqual(
+      templateDefaults(),
+    );
+  });
+
+  it('leaves a rule out of rules and omits the plugin when set to false, without writing off', () => {
+    const config = templateDefaults({ '@angular-eslint/template/prefer-self-closing-tags': false });
+    expect(config.plugins?.['@angular-eslint/template']).toBeUndefined();
+    expect(config.rules).toEqual({});
+    expect(Object.values(config.rules ?? {})).not.toContain('off');
+  });
+
+  it('does not add template rules to defaults or configure', () => {
+    expect(defaults().rules).not.toHaveProperty(['@angular-eslint/template/prefer-self-closing-tags']);
+    expect(defaults().plugins?.['@angular-eslint/template']).toBeUndefined();
+    expect(configure({}).plugins?.['@angular-eslint/template']).toBeUndefined();
+  });
+});
+
+describe('templateDefaults overrides types', () => {
+  it('accepts true and false', () => {
+    templateDefaults();
+    templateDefaults({});
+    templateDefaults({ '@angular-eslint/template/prefer-self-closing-tags': true });
+    templateDefaults({ '@angular-eslint/template/prefer-self-closing-tags': false });
+  });
+
+  it('rejects unknown names and invalid options', () => {
+    // @ts-expect-error unprefixed template rule name is not allowed
+    templateDefaults({ 'prefer-self-closing-tags': true });
+    // @ts-expect-error misspelled template rule name
+    templateDefaults({ '@angular-eslint/template/prefer-self-closing-tag': true });
+    // @ts-expect-error unknown template rule name
+    templateDefaults({ '@angular-eslint/template/no-such-rule': false });
+    // @ts-expect-error prefer-self-closing-tags has no options
+    templateDefaults({ '@angular-eslint/template/prefer-self-closing-tags': {} });
+  });
+
+  it('returns a flat config object', () => {
+    expectTypeOf(templateDefaults()).toEqualTypeOf<Linter.Config>();
+  });
+
+  it('derives the setting type from @angular-eslint/eslint-plugin-template', () => {
+    type Overrides = TemplateDefaultsOverrides<AngularEslintTemplateRuleName>;
+    expectTypeOf<
+      Overrides['@angular-eslint/template/prefer-self-closing-tags']
+    >().toEqualTypeOf<boolean | undefined>();
+    expectTypeOf<keyof Overrides>().toEqualTypeOf<'@angular-eslint/template/prefer-self-closing-tags'>();
   });
 });

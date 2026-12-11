@@ -1,3 +1,4 @@
+import path from 'node:path';
 import tsParser from '@typescript-eslint/parser';
 import angular from 'angular-eslint';
 import { ESLint, type Linter } from 'eslint';
@@ -187,5 +188,121 @@ describe('smoke test: enabling every rule through defaults in defineConfig exten
       result.messages.filter((m) => m.ruleId === '@angular-eslint/prefer-service-decorator'),
     ).toHaveLength(1);
     expect(result.messages.filter((m) => m.ruleId === '@angular-eslint/no-pipe-impure')).toHaveLength(1);
+  });
+});
+
+describe('smoke test: templateDefaults in defineConfig extends', () => {
+  const inlineTemplateBad = [
+    "import { Component } from '@angular/core';",
+    "@Component({ selector: 'app-sample', template: '<app-foo></app-foo>' })",
+    'export class SampleComponent {}',
+    '',
+  ].join('\n');
+
+  const inlineTemplateGood = [
+    "import { Component } from '@angular/core';",
+    "@Component({ selector: 'app-sample', template: '<app-foo />' })",
+    'export class SampleComponent {}',
+    '',
+  ].join('\n');
+
+  function createTemplateEslint(templateExtends: Linter.Config[]) {
+    return new ESLint({
+      cwd,
+      overrideConfigFile: true,
+      overrideConfig: defineConfig(
+        {
+          files: ['**/*.ts'],
+          extends: [...angular.configs.tsRecommended, plugin.defaults()],
+          processor: angular.processInlineTemplates,
+        },
+        {
+          files: ['**/*.html'],
+          extends: templateExtends,
+        },
+      ),
+    });
+  }
+
+  it('reports <app-foo></app-foo> and accepts <app-foo /> in inline templates', async () => {
+    const eslint = createTemplateEslint([
+      ...angular.configs.templateRecommended,
+      plugin.templateDefaults(),
+    ]);
+    const [badResult] = await eslint.lintText(inlineTemplateBad, {
+      filePath: path.join(cwd, 'inline-bad.component.ts'),
+    });
+    const badReports = badResult.messages.filter(
+      (m) => m.ruleId === '@angular-eslint/template/prefer-self-closing-tags',
+    );
+    expect(badReports).toHaveLength(1);
+    expect(badReports[0]?.severity).toBe(2);
+    expect(badResult.messages.some((m) => m.fatal)).toBe(false);
+
+    const [goodResult] = await eslint.lintText(inlineTemplateGood, {
+      filePath: path.join(cwd, 'inline-good.component.ts'),
+    });
+    expect(
+      goodResult.messages.filter(
+        (m) => m.ruleId === '@angular-eslint/template/prefer-self-closing-tags',
+      ),
+    ).toHaveLength(0);
+    expect(goodResult.messages.some((m) => m.fatal)).toBe(false);
+  });
+
+  it('works in both orders with angular.configs.templateRecommended without redefining the plugin, and lints .html files', async () => {
+    const eslintAfter = createTemplateEslint([
+      ...angular.configs.templateRecommended,
+      plugin.templateDefaults(),
+    ]);
+    const eslintBefore = createTemplateEslint([
+      plugin.templateDefaults(),
+      ...angular.configs.templateRecommended,
+    ]);
+
+    for (const eslint of [eslintAfter, eslintBefore]) {
+      const [badHtml] = await eslint.lintText('<app-foo></app-foo>\n', {
+        filePath: path.join(cwd, 'sample.html'),
+      });
+      expect(
+        badHtml.messages.filter(
+          (m) => m.ruleId === '@angular-eslint/template/prefer-self-closing-tags',
+        ),
+      ).toHaveLength(1);
+      expect(badHtml.messages.some((m) => m.fatal)).toBe(false);
+
+      const [goodHtml] = await eslint.lintText('<app-foo />\n', {
+        filePath: path.join(cwd, 'sample.html'),
+      });
+      expect(
+        goodHtml.messages.filter(
+          (m) => m.ruleId === '@angular-eslint/template/prefer-self-closing-tags',
+        ),
+      ).toHaveLength(0);
+
+      const [inlineBad] = await eslint.lintText(inlineTemplateBad, {
+        filePath: path.join(cwd, 'inline.component.ts'),
+      });
+      expect(
+        inlineBad.messages.filter(
+          (m) => m.ruleId === '@angular-eslint/template/prefer-self-closing-tags',
+        ),
+      ).toHaveLength(1);
+    }
+  });
+
+  it('does not report when @angular-eslint/template/prefer-self-closing-tags is set to false', async () => {
+    const eslint = createTemplateEslint([
+      ...angular.configs.templateRecommended,
+      plugin.templateDefaults({ '@angular-eslint/template/prefer-self-closing-tags': false }),
+    ]);
+    const [result] = await eslint.lintText(inlineTemplateBad, {
+      filePath: path.join(cwd, 'inline-disabled.component.ts'),
+    });
+    expect(
+      result.messages.filter(
+        (m) => m.ruleId === '@angular-eslint/template/prefer-self-closing-tags',
+      ),
+    ).toHaveLength(0);
   });
 });
