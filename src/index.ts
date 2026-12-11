@@ -12,6 +12,7 @@ import { noDeclarableAccessor } from './rules/angular/no-declarable-accessor.js'
 import { noDeclarablePrivateMethod } from './rules/angular/no-declarable-private-method.js';
 import { noExtraExports } from './rules/angular/no-extra-exports.js';
 import { noInlineStyles } from './rules/angular/no-inline-styles.js';
+import { noLegacyAnimations } from './rules/angular/no-legacy-animations.js';
 import { noLegacyForms } from './rules/angular/no-legacy-forms.js';
 import { noTemplateUrl } from './rules/angular/no-template-url.js';
 import { noClassInheritance } from './rules/classes/no-class-inheritance.js';
@@ -44,6 +45,7 @@ export const rules = {
   'no-extra-exports': noExtraExports,
   'no-inline-styles': noInlineStyles,
   'no-inline-union': noInlineUnion,
+  'no-legacy-animations': noLegacyAnimations,
   'no-legacy-forms': noLegacyForms,
   'no-switch': noSwitch,
   'no-template-url': noTemplateUrl,

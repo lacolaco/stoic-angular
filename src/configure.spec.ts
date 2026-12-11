@@ -109,6 +109,12 @@ describe('configure', () => {
     });
   });
 
+  it('enables no-legacy-animations with only the severity', () => {
+    expect(configure({ 'no-legacy-animations': true }).rules).toEqual({
+      'stoic-angular/no-legacy-animations': 'error',
+    });
+  });
+
   it('enables no-legacy-forms with only the severity', () => {
     expect(configure({ 'no-legacy-forms': true }).rules).toEqual({
       'stoic-angular/no-legacy-forms': 'error',
@@ -290,6 +296,14 @@ describe('configure settings types', () => {
     configure({ 'no-inline-styles': false });
   });
 
+  it('accepts only true for no-legacy-animations', () => {
+    configure({ 'no-legacy-animations': true });
+    // @ts-expect-error no-legacy-animations has no options
+    configure({ 'no-legacy-animations': {} });
+    // @ts-expect-error false is not a valid setting
+    configure({ 'no-legacy-animations': false });
+  });
+
   it('accepts only true for no-legacy-forms', () => {
     configure({ 'no-legacy-forms': true });
     // @ts-expect-error no-legacy-forms has no options
@@ -447,6 +461,7 @@ describe('settings derived from rule definitions', () => {
       | 'no-extra-exports'
       | 'no-inline-styles'
       | 'no-inline-union'
+      | 'no-legacy-animations'
       | 'no-legacy-forms'
       | 'no-switch'
       | 'no-template-url'
