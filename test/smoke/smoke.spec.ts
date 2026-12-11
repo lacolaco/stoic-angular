@@ -81,22 +81,6 @@ describe('smoke test: enabling a rule through configure in defineConfig extends'
 });
 
 describe('smoke test: enabling every rule through defaults in defineConfig extends', () => {
-  it('reports writes inside an effect callback registered in another file', async () => {
-    const eslint = new ESLint({
-      cwd,
-      overrideConfigFile: true,
-      overrideConfig: defineConfig({
-        files: ['**/*.ts'],
-        languageOptions: typedLanguageOptions,
-        extends: [plugin.defaults()],
-      }),
-    });
-    const [result] = await eslint.lintFiles(['fixtures/no-effect-signal-write/state.ts']);
-    const reports = result.messages.filter((m) => m.ruleId === 'stoic-angular/no-effect-signal-write');
-    expect(reports.map((m) => m.line)).toEqual([16]);
-    expect(result.messages.some((m) => m.fatal)).toBe(false);
-  });
-
   it('reports several rules of the plugin and the core rules', async () => {
     const messages = await lintWith(plugin.defaults());
     const ruleIds = new Set(messages.map((m) => m.ruleId));
@@ -107,17 +91,11 @@ describe('smoke test: enabling every rule through defaults in defineConfig exten
     expect(messages.some((m) => m.fatal)).toBe(false);
   });
 
-  it('requires parser services for the typed rules and can omit them for untyped linting', async () => {
-    await expect(lintWith(plugin.defaults({ 'no-effect-signal-write': false }), { parser: tsParser })).rejects.toThrow(
+  it('requires parser services for no-detect-changes and can omit it for untyped linting', async () => {
+    await expect(lintWith(plugin.defaults(), { parser: tsParser })).rejects.toThrow(
       /stoic-angular\/no-detect-changes.*requires type information/s,
     );
-    await expect(lintWith(plugin.defaults({ 'no-detect-changes': false }), { parser: tsParser })).rejects.toThrow(
-      /stoic-angular\/no-effect-signal-write.*requires type information/s,
-    );
-    const messages = await lintWith(
-      plugin.defaults({ 'no-detect-changes': false, 'no-effect-signal-write': false }),
-      { parser: tsParser },
-    );
+    const messages = await lintWith(plugin.defaults({ 'no-detect-changes': false }), { parser: tsParser });
     expect(messages.some((message) => message.fatal)).toBe(false);
   });
 
