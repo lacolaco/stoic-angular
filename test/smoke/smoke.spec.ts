@@ -95,7 +95,7 @@ describe('smoke test: enabling every rule through defaults in defineConfig exten
     expect(messages.filter((m) => m.ruleId === ruleId).map((m) => m.line)).toEqual([1, 11]);
   });
 
-  it('enables @angular-eslint/prefer-signals alongside angular.configs.tsRecommended without redefining the plugin', async () => {
+  it('enables @angular-eslint rules alongside angular.configs.tsRecommended without redefining the plugin', async () => {
     const eslint = new ESLint({
       cwd,
       overrideConfigFile: true,
@@ -105,14 +105,24 @@ describe('smoke test: enabling every rule through defaults in defineConfig exten
       }),
     });
     const [result] = await eslint.lintFiles(['component.ts']);
-    const reports = result.messages.filter((m) => m.ruleId === '@angular-eslint/prefer-signals');
-    expect(reports).toHaveLength(1);
-    expect(reports[0]?.line).toBe(9);
-    expect(reports[0]?.severity).toBe(2);
+    const preferSignals = result.messages.filter((m) => m.ruleId === '@angular-eslint/prefer-signals');
+    expect(preferSignals).toHaveLength(1);
+    expect(preferSignals[0]?.line).toBe(9);
+    expect(preferSignals[0]?.severity).toBe(2);
+    expect(
+      result.messages.filter((m) => m.ruleId === '@angular-eslint/prefer-output-emitter-ref'),
+    ).toHaveLength(1);
+    expect(
+      result.messages.filter((m) => m.ruleId === '@angular-eslint/prefer-host-metadata-property'),
+    ).toHaveLength(2);
+    expect(
+      result.messages.filter((m) => m.ruleId === '@angular-eslint/prefer-service-decorator'),
+    ).toHaveLength(1);
+    expect(result.messages.filter((m) => m.ruleId === '@angular-eslint/no-pipe-impure')).toHaveLength(1);
     expect(result.messages.some((m) => m.fatal)).toBe(false);
   });
 
-  it('does not report @Input() when @angular-eslint/prefer-signals is set to false', async () => {
+  it('does not report @angular-eslint rules when set to false in defaults', async () => {
     const eslint = new ESLint({
       cwd,
       overrideConfigFile: true,
@@ -120,28 +130,62 @@ describe('smoke test: enabling every rule through defaults in defineConfig exten
         files: ['**/*.ts'],
         extends: [
           ...angular.configs.tsRecommended,
-          plugin.defaults({ '@angular-eslint/prefer-signals': false }),
+          plugin.defaults({
+            '@angular-eslint/prefer-signals': false,
+            '@angular-eslint/prefer-output-emitter-ref': false,
+            '@angular-eslint/prefer-host-metadata-property': false,
+            '@angular-eslint/prefer-service-decorator': false,
+            '@angular-eslint/no-pipe-impure': false,
+          }),
         ],
       }),
     });
     const [result] = await eslint.lintFiles(['component.ts']);
     expect(result.messages.filter((m) => m.ruleId === '@angular-eslint/prefer-signals')).toHaveLength(0);
+    expect(
+      result.messages.filter((m) => m.ruleId === '@angular-eslint/prefer-output-emitter-ref'),
+    ).toHaveLength(0);
+    expect(
+      result.messages.filter((m) => m.ruleId === '@angular-eslint/prefer-host-metadata-property'),
+    ).toHaveLength(0);
+    expect(
+      result.messages.filter((m) => m.ruleId === '@angular-eslint/prefer-service-decorator'),
+    ).toHaveLength(0);
+    expect(result.messages.filter((m) => m.ruleId === '@angular-eslint/no-pipe-impure')).toHaveLength(0);
   });
 
-  it('enables @angular-eslint/prefer-signals through configure', async () => {
+  it('enables @angular-eslint rules through configure', async () => {
     const eslint = new ESLint({
       cwd,
       overrideConfigFile: true,
       overrideConfig: defineConfig({
         files: ['**/*.ts'],
         languageOptions: { parser: tsParser },
-        extends: [plugin.configure({ '@angular-eslint/prefer-signals': true })],
+        extends: [
+          plugin.configure({
+            '@angular-eslint/prefer-signals': true,
+            '@angular-eslint/prefer-output-emitter-ref': true,
+            '@angular-eslint/prefer-host-metadata-property': true,
+            '@angular-eslint/prefer-service-decorator': true,
+            '@angular-eslint/no-pipe-impure': true,
+          }),
+        ],
       }),
     });
     const [result] = await eslint.lintFiles(['component.ts']);
-    const reports = result.messages.filter((m) => m.ruleId === '@angular-eslint/prefer-signals');
-    expect(reports).toHaveLength(1);
-    expect(reports[0]?.line).toBe(9);
-    expect(reports[0]?.severity).toBe(2);
+    const preferSignals = result.messages.filter((m) => m.ruleId === '@angular-eslint/prefer-signals');
+    expect(preferSignals).toHaveLength(1);
+    expect(preferSignals[0]?.line).toBe(9);
+    expect(preferSignals[0]?.severity).toBe(2);
+    expect(
+      result.messages.filter((m) => m.ruleId === '@angular-eslint/prefer-output-emitter-ref'),
+    ).toHaveLength(1);
+    expect(
+      result.messages.filter((m) => m.ruleId === '@angular-eslint/prefer-host-metadata-property'),
+    ).toHaveLength(2);
+    expect(
+      result.messages.filter((m) => m.ruleId === '@angular-eslint/prefer-service-decorator'),
+    ).toHaveLength(1);
+    expect(result.messages.filter((m) => m.ruleId === '@angular-eslint/no-pipe-impure')).toHaveLength(1);
   });
 });

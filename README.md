@@ -161,6 +161,10 @@ See [oxlint compatibility](docs/oxlint-compatibility.md) for what has been verif
 `configure` can enable the following `@angular-eslint` rules under their full `@angular-eslint/<name>` keys, and `defaults` enables all of them. `@angular-eslint/eslint-plugin` (`^22.0.0`) is a required peer dependency, and the `@angular-eslint` plugin is registered in the returned config whenever at least one of these rules is enabled.
 
 - [`@angular-eslint/prefer-signals`](https://github.com/angular-eslint/angular-eslint/blob/main/packages/eslint-plugin/docs/rules/prefer-signals.md): Enforces readonly signals and signal-based APIs (`input()`, `viewChild()`, etc.) instead of legacy decorators such as `@Input()` and `@ViewChild()`. `true` keeps the rule's defaults (`useTypeChecking: false`); pass an option object to override them.
+- [`@angular-eslint/prefer-output-emitter-ref`](https://github.com/angular-eslint/angular-eslint/blob/main/packages/eslint-plugin/docs/rules/prefer-output-emitter-ref.md): Enforces `OutputEmitterRef` via `output()` instead of the `@Output()` decorator. Takes no options.
+- [`@angular-eslint/prefer-host-metadata-property`](https://github.com/angular-eslint/angular-eslint/blob/main/packages/eslint-plugin/docs/rules/prefer-host-metadata-property.md): Enforces the `host` metadata property in `@Component` or `@Directive` instead of `@HostBinding` and `@HostListener` decorators. Takes no options.
+- [`@angular-eslint/prefer-service-decorator`](https://github.com/angular-eslint/angular-eslint/blob/main/packages/eslint-plugin/docs/rules/prefer-service-decorator.md): Enforces `@Service()` instead of `@Injectable({ providedIn: 'root' })`. Takes no options.
+- [`@angular-eslint/no-pipe-impure`](https://github.com/angular-eslint/angular-eslint/blob/main/packages/eslint-plugin/docs/rules/no-pipe-impure.md): Disallows impure pipes (`pure: false`). Takes no options.
 
 To add another `@angular-eslint` rule in this repository, append its name (without the `@angular-eslint/` prefix) to `angularEslintRules` in `src/angular-eslint-rules.ts` and document it in this list.
 
