@@ -7,7 +7,6 @@
     "noFallthroughCasesInSwitch": true,
     "skipLibCheck": true,
     "isolatedModules": true,
-    "experimentalDecorators": true,
     "target": "ES2022",
     "module": "preserve",
     "moduleResolution": "bundler",

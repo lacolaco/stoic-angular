@@ -28,7 +28,7 @@ All three functions enable rules at the `error` severity. TypeScript configs rej
 
 #### `defaults`
 
-`defaults()` enables [`no-detect-changes`](docs/rules/no-detect-changes.md) and [`no-declarable-http-client`](docs/rules/no-declarable-http-client.md), which require TypeScript type information. Use `@typescript-eslint/parser` with `parserOptions.projectService: true` and include the linted files in a TypeScript project. For syntax-only linting, use `stoicAngular.defaults({ 'no-detect-changes': false, 'no-declarable-http-client': false })`. The same parser setup is required when enabling either rule through `configure()`. See the [typed linting setup](https://typescript-eslint.io/getting-started/typed-linting/).
+`defaults()` enables [`no-detect-changes`](docs/rules/no-detect-changes.md), which requires TypeScript type information. Use `@typescript-eslint/parser` with `parserOptions.projectService: true` and include the linted files in a TypeScript project. For syntax-only linting, use `stoicAngular.defaults({ 'no-detect-changes': false })`. The same parser setup is required when enabling the rule through `configure()`. See the [typed linting setup](https://typescript-eslint.io/getting-started/typed-linting/).
 
 ```js
 // eslint.config.js
@@ -172,7 +172,7 @@ See [oxlint compatibility](docs/oxlint-compatibility.md) for what has been verif
 | [no-class-inheritance](docs/rules/no-class-inheritance.md)                 | Forbids inheriting from classes and requires sharing implementation through delegation.                                                                                        |    |    |
 | [no-custom-pipe](docs/rules/no-custom-pipe.md)                             | Forbids custom Angular pipes and requires deriving values with computed() in the component instead.                                                                            |    |    |
 | [no-declarable-accessor](docs/rules/no-declarable-accessor.md)             | Forbids getters and setters in Angular components, directives and pipes and requires signals, signal inputs or methods instead.                                                |    |    |
-| [no-declarable-http-client](docs/rules/no-declarable-http-client.md)       | Forbids injecting HttpClient in Angular components and directives.                                                                                                             |    | 💭 |
+| [no-declarable-http-client](docs/rules/no-declarable-http-client.md)       | Forbids injecting HttpClient in Angular components and directives.                                                                                                             |    |    |
 | [no-declarable-private-method](docs/rules/no-declarable-private-method.md) | Forbids private methods in Angular components, directives and pipes and requires moving the logic to collaborating objects.                                                    |    |    |
 | [no-detect-changes](docs/rules/no-detect-changes.md)                       | Requires await fixture.whenStable() instead of calling ComponentFixture.detectChanges().                                                                                       |    | 💭 |
 | [no-else](docs/rules/no-else.md)                                           | Disallows combining if and else.                                                                                                                                               |    |    |
