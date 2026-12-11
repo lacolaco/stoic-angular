@@ -16,6 +16,7 @@ Verified with oxlint 1.86.0 (JS plugins, alpha) on Node.js 22. The built plugin 
 | `no-declarable-http-client` | yes | `CallExpression` and constructor `MethodDefinition` nodes, `sourceCode.getScope` import bindings |
 | `no-declarable-private-method` | yes | `ClassDeclaration` decorators, `sourceCode.ast` import declarations |
 | `no-detect-changes` | no | Leave this rule disabled in oxlint. It requires TypeScript parser services. Enabling it replaces all `stoic-angular` diagnostics for every linted file with `Error running JS plugin`. |
+| `no-effect-signal-write` | no | Enabling the rule replaces all `stoic-angular` diagnostics on every linted file with `Error running JS plugin` due to missing type information. oxlint exits with status 1. |
 | `no-else` | yes | `sourceCode.getFirstToken` |
 | `no-extra-exports` | yes | `Program:exit`, export declarations and specifiers, `sourceCode.ast` import declarations |
 | `no-inline-styles` | yes | `Decorator > CallExpression > ObjectExpression > Property` selector, `sourceCode.ast` import declarations |
@@ -46,7 +47,7 @@ Other findings:
 pnpm test test/oxlint
 ```
 
-The spec builds the plugin (`pnpm build`), runs the oxlint CLI over `test/oxlint/fixtures/` with `test/oxlint/.oxlintrc.json`, and checks its diagnostics. A separate config enables `no-detect-changes` alongside `no-else` and verifies that both fixtures report only the plugin error about missing type information.
+The spec builds the plugin (`pnpm build`), runs the oxlint CLI over `test/oxlint/fixtures/` with `test/oxlint/.oxlintrc.json`, and checks its diagnostics. Separate configs enable `no-detect-changes` or `no-effect-signal-write` alongside `no-else` and verify that the plugin error about missing type information replaces the `no-else` diagnostic on every file.
 
 To try it by hand:
 

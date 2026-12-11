@@ -28,7 +28,7 @@ All three functions enable rules at the `error` severity. TypeScript configs rej
 
 #### `defaults`
 
-`defaults()` enables [`no-detect-changes`](docs/rules/no-detect-changes.md), which requires TypeScript type information. Use `@typescript-eslint/parser` with `parserOptions.projectService: true` and include the linted files in a TypeScript project. For syntax-only linting, use `stoicAngular.defaults({ 'no-detect-changes': false })`. The same parser setup is required when enabling the rule through `configure()`. See the [typed linting setup](https://typescript-eslint.io/getting-started/typed-linting/).
+`defaults()` enables [`no-detect-changes`](docs/rules/no-detect-changes.md) and [`no-effect-signal-write`](docs/rules/no-effect-signal-write.md), which require TypeScript type information. Use `@typescript-eslint/parser` with `parserOptions.projectService: true` and include the linted files in a TypeScript project. For syntax-only linting, use `stoicAngular.defaults({ 'no-detect-changes': false, 'no-effect-signal-write': false })`. The same parser setup is required when enabling either rule through `configure()`. See the [typed linting setup](https://typescript-eslint.io/getting-started/typed-linting/).
 
 ```js
 // eslint.config.js
@@ -175,6 +175,7 @@ See [oxlint compatibility](docs/oxlint-compatibility.md) for what has been verif
 | [no-declarable-http-client](docs/rules/no-declarable-http-client.md)       | Forbids injecting HttpClient in Angular components and directives.                                                                                                             |    |    |
 | [no-declarable-private-method](docs/rules/no-declarable-private-method.md) | Forbids private methods in Angular components, directives and pipes and requires moving the logic to collaborating objects.                                                    |    |    |
 | [no-detect-changes](docs/rules/no-detect-changes.md)                       | Requires await fixture.whenStable() instead of calling ComponentFixture.detectChanges().                                                                                       |    | 💭 |
+| [no-effect-signal-write](docs/rules/no-effect-signal-write.md)             | Disallows writing to Angular writable signals inside effects and render effects.                                                                                               |    | 💭 |
 | [no-else](docs/rules/no-else.md)                                           | Disallows combining if and else.                                                                                                                                               |    |    |
 | [no-extra-exports](docs/rules/no-extra-exports.md)                         | Requires a file that exports a class decorated with an Angular decorator to export nothing else.                                                                               |    |    |
 | [no-inline-styles](docs/rules/no-inline-styles.md)                         | Forbids inline styles in Angular components and requires external CSS files referenced by styleUrl or styleUrls instead.                                                       |    |    |

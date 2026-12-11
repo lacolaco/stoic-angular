@@ -163,6 +163,12 @@ describe('configure', () => {
     expect(defaults({ 'no-pipe-injection': false }).rules).not.toHaveProperty(['stoic-angular/no-pipe-injection']);
   });
 
+  it('enables no-effect-signal-write with only the severity', () => {
+    expect(configure({ 'no-effect-signal-write': true }).rules).toEqual({
+      'stoic-angular/no-effect-signal-write': 'error',
+    });
+  });
+
   it('enables no-template-url with only the severity', () => {
     expect(configure({ 'no-template-url': true }).rules).toEqual({
       'stoic-angular/no-template-url': 'error',
@@ -386,6 +392,14 @@ describe('configure settings types', () => {
     configure({ 'no-legacy-http': false });
   });
 
+  it('accepts only true for no-effect-signal-write', () => {
+    configure({ 'no-effect-signal-write': true });
+    // @ts-expect-error no-effect-signal-write has no options
+    configure({ 'no-effect-signal-write': {} });
+    // @ts-expect-error false is not a valid setting
+    configure({ 'no-effect-signal-write': false });
+  });
+
   it('accepts only true for no-template-url', () => {
     configure({ 'no-template-url': true });
     // @ts-expect-error no-template-url has no options
@@ -534,6 +548,7 @@ describe('settings derived from rule definitions', () => {
       | 'no-declarable-http-client'
       | 'no-declarable-private-method'
       | 'no-detect-changes'
+      | 'no-effect-signal-write'
       | 'no-else'
       | 'no-extra-exports'
       | 'no-inline-styles'
@@ -586,6 +601,13 @@ describe('defaults', () => {
     const rule = 'stoic-angular/no-legacy-http';
     expect(defaults().rules).toHaveProperty([rule], 'error');
     expect(defaults({ 'no-legacy-http': false }).rules).not.toHaveProperty([rule]);
+  });
+
+  it('enables no-effect-signal-write by default and allows opting out', () => {
+    expect(defaults().rules).toHaveProperty(['stoic-angular/no-effect-signal-write'], 'error');
+    expect(defaults({ 'no-effect-signal-write': false }).rules).not.toHaveProperty([
+      'stoic-angular/no-effect-signal-write',
+    ]);
   });
 
   it('is exposed on the plugin object', () => {
