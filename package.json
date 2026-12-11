@@ -60,6 +60,7 @@
   "devDependencies": {
     "@angular-eslint/eslint-plugin": "^22.8.0",
     "@angular-eslint/eslint-plugin-template": "^22.8.0",
+    "@angular/core": "22.0.0",
     "@types/node": "^26.2.0",
     "@typescript-eslint/parser": "^8.67.0",
     "@typescript-eslint/rule-tester": "^8.67.0",
@@ -67,6 +68,7 @@
     "eslint": "^10.6.0",
     "eslint-doc-generator": "^3.7.1",
     "oxlint": "^1.86.0",
+    "rxjs": "7.8.2",
     "typescript": "~6.0.2",
     "vitest": "^4.0.8"
   }

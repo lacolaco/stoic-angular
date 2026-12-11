@@ -28,6 +28,8 @@ All three functions enable rules at the `error` severity. TypeScript configs rej
 
 #### `defaults`
 
+`defaults()` enables `no-detect-changes`, which requires TypeScript type information. Use `@typescript-eslint/parser` with `parserOptions.projectService: true` and include the linted files in a TypeScript project. For syntax-only linting, use `stoicAngular.defaults({ 'no-detect-changes': false })`. See the [typed linting setup](https://typescript-eslint.io/getting-started/typed-linting/).
+
 ```js
 // eslint.config.js
 import tsParser from '@typescript-eslint/parser';
@@ -36,7 +38,7 @@ import stoicAngular from 'eslint-plugin-stoic-angular';
 
 export default defineConfig({
   files: ['**/*.ts'],
-  languageOptions: { parser: tsParser },
+  languageOptions: { parser: tsParser, parserOptions: { projectService: true } },
   extends: [
     stoicAngular.defaults({
       'max-function-lines': { maxLines: 8 }, // override the options
@@ -104,7 +106,7 @@ export default defineConfig(
 export default defineConfig({
   files: ['src/**/*.ts'],
   ignores: ['**/*.spec.ts'],
-  languageOptions: { parser: tsParser },
+  languageOptions: { parser: tsParser, parserOptions: { projectService: true } },
   extends: [stoicAngular.defaults()],
 });
 ```
@@ -158,25 +160,27 @@ See [oxlint compatibility](docs/oxlint-compatibility.md) for what has been verif
 
 <!-- begin auto-generated rules list -->
 
-🔧 Automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/user-guide/command-line-interface#--fix).
+🔧 Automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/user-guide/command-line-interface#--fix).\
+💭 Requires [type information](https://typescript-eslint.io/linting/typed-linting).
 
-| Name                                                                       | Description                                                                                                                                                       | 🔧 |
-| :------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- | :- |
-| [call-or-pass](docs/rules/call-or-pass.md)                                 | Disallows using the same variable for both member access and argument passing.                                                                                    |    |
-| [if-only-at-start](docs/rules/if-only-at-start.md)                         | Requires an if statement to be only at the start of a function, which does nothing else.                                                                          |    |
-| [max-function-lines](docs/rules/max-function-lines.md)                     | Limits the number of logic lines in a function body.                                                                                                              |    |
-| [no-change-hooks](docs/rules/no-change-hooks.md)                           | Forbids ngOnChanges and ngDoCheck lifecycle hooks in Angular components and directives and requires computed, linkedSignal, or effect with signal inputs instead. |    |
-| [no-class-inheritance](docs/rules/no-class-inheritance.md)                 | Forbids inheriting from classes and requires sharing implementation through delegation.                                                                           |    |
-| [no-declarable-accessor](docs/rules/no-declarable-accessor.md)             | Forbids getters and setters in Angular components, directives and pipes and requires signals, signal inputs or methods instead.                                   |    |
-| [no-declarable-private-method](docs/rules/no-declarable-private-method.md) | Forbids private methods in Angular components, directives and pipes and requires moving the logic to collaborating objects.                                       |    |
-| [no-else](docs/rules/no-else.md)                                           | Disallows combining if and else.                                                                                                                                  |    |
-| [no-extra-exports](docs/rules/no-extra-exports.md)                         | Requires a file that exports a class decorated with an Angular decorator to export nothing else.                                                                  |    |
-| [no-inline-styles](docs/rules/no-inline-styles.md)                         | Forbids inline styles in Angular components and requires external CSS files referenced by styleUrl or styleUrls instead.                                          |    |
-| [no-inline-union](docs/rules/no-inline-union.md)                           | Requires union types to be written only inside type alias declarations.                                                                                           |    |
-| [no-legacy-animations](docs/rules/no-legacy-animations.md)                 | Forbids importing legacy Angular animation APIs and requires native CSS with animate.enter / animate.leave instead.                                               |    |
-| [no-legacy-forms](docs/rules/no-legacy-forms.md)                           | Forbids importing from @angular/forms and requires Signal Forms from @angular/forms/signals instead.                                                              |    |
-| [no-switch](docs/rules/no-switch.md)                                       | Disallows default in switch and requires every case to end with return.                                                                                           |    |
-| [no-template-url](docs/rules/no-template-url.md)                           | Forbids templateUrl in Angular components and requires an inline template instead.                                                                                | 🔧 |
+| Name                                                                       | Description                                                                                                                                                       | 🔧 | 💭 |
+| :------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- | :- | :- |
+| [call-or-pass](docs/rules/call-or-pass.md)                                 | Disallows using the same variable for both member access and argument passing.                                                                                    |    |    |
+| [if-only-at-start](docs/rules/if-only-at-start.md)                         | Requires an if statement to be only at the start of a function, which does nothing else.                                                                          |    |    |
+| [max-function-lines](docs/rules/max-function-lines.md)                     | Limits the number of logic lines in a function body.                                                                                                              |    |    |
+| [no-change-hooks](docs/rules/no-change-hooks.md)                           | Forbids ngOnChanges and ngDoCheck lifecycle hooks in Angular components and directives and requires computed, linkedSignal, or effect with signal inputs instead. |    |    |
+| [no-class-inheritance](docs/rules/no-class-inheritance.md)                 | Forbids inheriting from classes and requires sharing implementation through delegation.                                                                           |    |    |
+| [no-declarable-accessor](docs/rules/no-declarable-accessor.md)             | Forbids getters and setters in Angular components, directives and pipes and requires signals, signal inputs or methods instead.                                   |    |    |
+| [no-declarable-private-method](docs/rules/no-declarable-private-method.md) | Forbids private methods in Angular components, directives and pipes and requires moving the logic to collaborating objects.                                       |    |    |
+| [no-detect-changes](docs/rules/no-detect-changes.md)                       | Requires await fixture.whenStable() instead of calling ComponentFixture.detectChanges().                                                                          |    | 💭 |
+| [no-else](docs/rules/no-else.md)                                           | Disallows combining if and else.                                                                                                                                  |    |    |
+| [no-extra-exports](docs/rules/no-extra-exports.md)                         | Requires a file that exports a class decorated with an Angular decorator to export nothing else.                                                                  |    |    |
+| [no-inline-styles](docs/rules/no-inline-styles.md)                         | Forbids inline styles in Angular components and requires external CSS files referenced by styleUrl or styleUrls instead.                                          |    |    |
+| [no-inline-union](docs/rules/no-inline-union.md)                           | Requires union types to be written only inside type alias declarations.                                                                                           |    |    |
+| [no-legacy-animations](docs/rules/no-legacy-animations.md)                 | Forbids importing legacy Angular animation APIs and requires native CSS with animate.enter / animate.leave instead.                                               |    |    |
+| [no-legacy-forms](docs/rules/no-legacy-forms.md)                           | Forbids importing from @angular/forms and requires Signal Forms from @angular/forms/signals instead.                                                              |    |    |
+| [no-switch](docs/rules/no-switch.md)                                       | Disallows default in switch and requires every case to end with return.                                                                                           |    |    |
+| [no-template-url](docs/rules/no-template-url.md)                           | Forbids templateUrl in Angular components and requires an inline template instead.                                                                                | 🔧 |    |
 
 <!-- end auto-generated rules list -->
 

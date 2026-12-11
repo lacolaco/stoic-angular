@@ -16,6 +16,7 @@ import { coreRules, type CoreRuleName } from './core-rules.js';
 import { noChangeHooks } from './rules/angular/no-change-hooks.js';
 import { noDeclarableAccessor } from './rules/angular/no-declarable-accessor.js';
 import { noDeclarablePrivateMethod } from './rules/angular/no-declarable-private-method.js';
+import { noDetectChanges } from './rules/angular/no-detect-changes.js';
 import { noExtraExports } from './rules/angular/no-extra-exports.js';
 import { noInlineStyles } from './rules/angular/no-inline-styles.js';
 import { noLegacyAnimations } from './rules/angular/no-legacy-animations.js';
@@ -49,6 +50,7 @@ export const rules = {
   'no-class-inheritance': noClassInheritance,
   'no-declarable-accessor': noDeclarableAccessor,
   'no-declarable-private-method': noDeclarablePrivateMethod,
+  'no-detect-changes': noDetectChanges,
   'no-else': noElse,
   'no-extra-exports': noExtraExports,
   'no-inline-styles': noInlineStyles,

@@ -21,8 +21,8 @@ interface Diagnostic {
   message: string;
 }
 
-function runOxlint(cwd: string, args: string[]): Diagnostic[] {
-  const result = spawnSync(oxlintBin, ['-c', '.oxlintrc.json', '--format', 'json', ...args], {
+function runOxlint(cwd: string, args: string[], config = '.oxlintrc.json'): Diagnostic[] {
+  const result = spawnSync(oxlintBin, ['-c', config, '--format', 'json', ...args], {
     cwd,
     encoding: 'utf-8',
   });
@@ -103,6 +103,19 @@ describe('oxlint jsPlugins compatibility', () => {
         d.filename.startsWith('fixtures/no-declarable-private-method/'),
     );
     expect(reports).toHaveLength(3);
+  });
+
+  it('fails with a type-information error when no-detect-changes is enabled', () => {
+    const reports = runOxlint(
+      here,
+      ['fixtures/no-detect-changes'],
+      '.oxlintrc-no-detect-changes.json',
+    );
+    expect(reports).toEqual([
+      expect.objectContaining({
+        message: expect.stringMatching(/no-detect-changes.*requires type information/s),
+      }),
+    ]);
   });
 
   it('reports no-else', () => {
