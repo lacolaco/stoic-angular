@@ -1,0 +1,8 @@
+{
+  "$schema": "../../node_modules/oxlint/configuration_schema.json",
+  "jsPlugins": [{ "name": "stoic-angular", "specifier": "../../dist/index.js" }],
+  "rules": {
+    "stoic-angular/no-detect-changes": "error",
+    "stoic-angular/no-else": "error"
+  }
+}

@@ -5,20 +5,24 @@ import { ESLint, type Linter } from 'eslint';
 import { defineConfig } from 'eslint/config';
 import { describe, expect, it } from 'vitest';
 import plugin from '../../src/index';
+import { typedLanguageOptions } from '../support/typed-linting';
 
 const cwd = import.meta.dirname;
 
 async function lintSample(settings: Parameters<typeof plugin.configure>[0]): Promise<Linter.LintMessage[]> {
-  return lintWith(plugin.configure(settings));
+  return lintWith(plugin.configure(settings), { parser: tsParser });
 }
 
-async function lintWith(config: Linter.Config): Promise<Linter.LintMessage[]> {
+async function lintWith(
+  config: Linter.Config,
+  languageOptions: Linter.LanguageOptions = typedLanguageOptions,
+): Promise<Linter.LintMessage[]> {
   const eslint = new ESLint({
     cwd,
     overrideConfigFile: true,
     overrideConfig: defineConfig({
       files: ['**/*.ts'],
-      languageOptions: { parser: tsParser },
+      languageOptions,
       extends: [config],
     }),
   });
@@ -82,7 +86,16 @@ describe('smoke test: enabling every rule through defaults in defineConfig exten
     const ruleIds = new Set(messages.map((m) => m.ruleId));
     expect(ruleIds.has(ruleId)).toBe(true);
     expect(ruleIds.has('no-nested-ternary')).toBe(true);
+    expect(ruleIds.has('stoic-angular/no-detect-changes')).toBe(true);
     expect(messages.some((m) => m.fatal)).toBe(false);
+  });
+
+  it('requires parser services for no-detect-changes and can omit it for untyped linting', async () => {
+    await expect(lintWith(plugin.defaults(), { parser: tsParser })).rejects.toThrow(
+      /stoic-angular\/no-detect-changes.*requires type information/s,
+    );
+    const messages = await lintWith(plugin.defaults({ 'no-detect-changes': false }), { parser: tsParser });
+    expect(messages.some((message) => message.fatal)).toBe(false);
   });
 
   it('does not report a rule that is set to false', async () => {
@@ -102,6 +115,7 @@ describe('smoke test: enabling every rule through defaults in defineConfig exten
       overrideConfigFile: true,
       overrideConfig: defineConfig({
         files: ['**/*.ts'],
+        languageOptions: typedLanguageOptions,
         extends: [...angular.configs.tsRecommended, plugin.defaults()],
       }),
     });
@@ -129,6 +143,7 @@ describe('smoke test: enabling every rule through defaults in defineConfig exten
       overrideConfigFile: true,
       overrideConfig: defineConfig({
         files: ['**/*.ts'],
+        languageOptions: typedLanguageOptions,
         extends: [
           ...angular.configs.tsRecommended,
           plugin.defaults({
@@ -213,6 +228,7 @@ describe('smoke test: templateDefaults in defineConfig extends', () => {
       overrideConfig: defineConfig(
         {
           files: ['**/*.ts'],
+          languageOptions: typedLanguageOptions,
           extends: [...angular.configs.tsRecommended, plugin.defaults()],
           processor: angular.processInlineTemplates,
         },
@@ -230,17 +246,17 @@ describe('smoke test: templateDefaults in defineConfig extends', () => {
       plugin.templateDefaults(),
     ]);
     const [badResult] = await eslint.lintText(inlineTemplateBad, {
-      filePath: path.join(cwd, 'inline-bad.component.ts'),
+      filePath: path.join(cwd, 'component.ts'),
     });
     const badReports = badResult.messages.filter(
       (m) => m.ruleId === '@angular-eslint/template/prefer-self-closing-tags',
     );
     expect(badReports).toHaveLength(1);
     expect(badReports[0]?.severity).toBe(2);
-    expect(badResult.messages.some((m) => m.fatal)).toBe(false);
+    expect(badResult.messages.filter((m) => m.fatal)).toEqual([]);
 
     const [goodResult] = await eslint.lintText(inlineTemplateGood, {
-      filePath: path.join(cwd, 'inline-good.component.ts'),
+      filePath: path.join(cwd, 'component.ts'),
     });
     expect(
       goodResult.messages.filter(
@@ -281,7 +297,7 @@ describe('smoke test: templateDefaults in defineConfig extends', () => {
       ).toHaveLength(0);
 
       const [inlineBad] = await eslint.lintText(inlineTemplateBad, {
-        filePath: path.join(cwd, 'inline.component.ts'),
+        filePath: path.join(cwd, 'component.ts'),
       });
       expect(
         inlineBad.messages.filter(
@@ -297,7 +313,7 @@ describe('smoke test: templateDefaults in defineConfig extends', () => {
       plugin.templateDefaults({ '@angular-eslint/template/prefer-self-closing-tags': false }),
     ]);
     const [result] = await eslint.lintText(inlineTemplateBad, {
-      filePath: path.join(cwd, 'inline-disabled.component.ts'),
+      filePath: path.join(cwd, 'component.ts'),
     });
     expect(
       result.messages.filter(

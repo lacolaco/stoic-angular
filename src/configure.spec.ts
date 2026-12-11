@@ -46,6 +46,12 @@ describe('configure', () => {
     });
   });
 
+  it('enables no-detect-changes with only the severity', () => {
+    expect(configure({ 'no-detect-changes': true }).rules).toEqual({
+      'stoic-angular/no-detect-changes': 'error',
+    });
+  });
+
   it('enables no-change-hooks with only the severity', () => {
     expect(configure({ 'no-change-hooks': true }).rules).toEqual({
       'stoic-angular/no-change-hooks': 'error',
@@ -322,6 +328,14 @@ describe('configure settings types', () => {
     configure({ 'no-legacy-forms': false });
   });
 
+  it('accepts only true for no-detect-changes', () => {
+    configure({ 'no-detect-changes': true });
+    // @ts-expect-error no-detect-changes has no options
+    configure({ 'no-detect-changes': {} });
+    // @ts-expect-error false is not a valid setting
+    configure({ 'no-detect-changes': false });
+  });
+
   it('accepts only true for no-template-url', () => {
     configure({ 'no-template-url': true });
     // @ts-expect-error no-template-url has no options
@@ -467,6 +481,7 @@ describe('settings derived from rule definitions', () => {
       | 'no-class-inheritance'
       | 'no-declarable-accessor'
       | 'no-declarable-private-method'
+      | 'no-detect-changes'
       | 'no-else'
       | 'no-extra-exports'
       | 'no-inline-styles'
@@ -494,6 +509,12 @@ describe('defaults', () => {
 
   it('includes no-inline-union', () => {
     expect(defaults().rules).toHaveProperty(['stoic-angular/no-inline-union'], 'error');
+  });
+
+  it('enables no-detect-changes by default and accepts false to omit it', () => {
+    const rule = 'stoic-angular/no-detect-changes';
+    expect(defaults().rules).toHaveProperty([rule], 'error');
+    expect(defaults({ 'no-detect-changes': false }).rules).not.toHaveProperty([rule]);
   });
 
   it('is exposed on the plugin object', () => {
