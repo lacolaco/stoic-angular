@@ -1,4 +1,4 @@
-import type { TSESTree } from '@typescript-eslint/utils';
+import type { TSESLint, TSESTree } from '@typescript-eslint/utils';
 
 const ANGULAR_CORE = '@angular/core';
 
@@ -77,6 +77,53 @@ export function isAngularCoreExport(
   name: string,
 ): boolean {
   return matchesAngularCore(program, callee, name, false);
+}
+
+function resolveAngularCoreImport(
+  sourceCode: TSESLint.SourceCode,
+  identifier: TSESTree.Identifier,
+): Specifier | undefined {
+  let scope: TSESLint.Scope.Scope | null = sourceCode.getScope(identifier);
+  for (; scope; scope = scope.upper) {
+    const reference = scope.references.find((ref) => ref.identifier === identifier);
+    if (reference === undefined) continue;
+
+    const definition = reference.resolved?.defs[0];
+    if (
+      definition?.type === 'ImportBinding' &&
+      definition.parent.type === 'ImportDeclaration' &&
+      definition.parent.source.value === ANGULAR_CORE &&
+      definition.parent.importKind !== 'type' &&
+      definition.node.type !== 'TSImportEqualsDeclaration' &&
+      (definition.node.type !== 'ImportSpecifier' || definition.node.importKind !== 'type')
+    ) {
+      return definition.node;
+    }
+    return undefined;
+  }
+  return undefined;
+}
+
+/** Resolves the value import used at the reference, accounting for lexical shadowing. */
+export function referencesAngularCoreExport(
+  sourceCode: TSESLint.SourceCode,
+  node: TSESTree.Node,
+  name: string,
+): boolean {
+  if (node.type === 'Identifier') {
+    const specifier = resolveAngularCoreImport(sourceCode, node);
+    return specifier?.type === 'ImportSpecifier' && importedName(specifier) === name;
+  }
+  if (node.type !== 'MemberExpression' || node.object.type !== 'Identifier') return false;
+
+  const { object, property, computed } = node;
+  const member = computed
+    ? (property.type === 'Literal' && property.value === name) ||
+      (property.type === 'TemplateLiteral' &&
+        property.expressions.length === 0 &&
+        property.quasis[0]?.value.cooked === name)
+    : property.type === 'Identifier' && property.name === name;
+  return member && resolveAngularCoreImport(sourceCode, object)?.type === 'ImportNamespaceSpecifier';
 }
 
 /**

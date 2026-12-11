@@ -137,6 +137,12 @@ describe('configure', () => {
     });
   });
 
+  it('enables no-custom-pipe with only the severity', () => {
+    expect(configure({ 'no-custom-pipe': true }).rules).toEqual({
+      'stoic-angular/no-custom-pipe': 'error',
+    });
+  });
+
   it('enables no-legacy-forms with only the severity', () => {
     expect(configure({ 'no-legacy-forms': true }).rules).toEqual({
       'stoic-angular/no-legacy-forms': 'error',
@@ -340,6 +346,14 @@ describe('configure settings types', () => {
     configure({ 'no-legacy-animations': false });
   });
 
+  it('accepts only true for no-custom-pipe', () => {
+    configure({ 'no-custom-pipe': true });
+    // @ts-expect-error no-custom-pipe has no options
+    configure({ 'no-custom-pipe': {} });
+    // @ts-expect-error false is not a valid setting
+    configure({ 'no-custom-pipe': false });
+  });
+
   it('accepts only true for no-legacy-forms', () => {
     configure({ 'no-legacy-forms': true });
     // @ts-expect-error no-legacy-forms has no options
@@ -507,6 +521,7 @@ describe('settings derived from rule definitions', () => {
       | 'max-function-lines'
       | 'no-change-hooks'
       | 'no-class-inheritance'
+      | 'no-custom-pipe'
       | 'no-declarable-accessor'
       | 'no-declarable-http-client'
       | 'no-declarable-private-method'
@@ -542,6 +557,10 @@ describe('defaults', () => {
     expect(defaults({ 'no-declarable-http-client': false }).rules).not.toHaveProperty([
       'stoic-angular/no-declarable-http-client',
     ]);
+  });
+
+  it('includes no-custom-pipe', () => {
+    expect(defaults().rules).toHaveProperty(['stoic-angular/no-custom-pipe'], 'error');
   });
 
   it('includes no-inline-union', () => {

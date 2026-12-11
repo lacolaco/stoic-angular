@@ -87,6 +87,15 @@ describe('oxlint jsPlugins compatibility', () => {
     expect(reports).toHaveLength(1);
   });
 
+  it('reports no-custom-pipe for a declaration and a class expression', () => {
+    const reports = diagnostics.filter(
+      (d) =>
+        d.code === 'stoic-angular(no-custom-pipe)' &&
+        d.filename.startsWith('fixtures/no-custom-pipe/'),
+    );
+    expect(reports).toHaveLength(2);
+  });
+
   it('reports no-declarable-accessor for a component, a directive and a pipe', () => {
     const reports = diagnostics.filter(
       (d) =>

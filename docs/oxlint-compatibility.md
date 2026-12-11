@@ -11,6 +11,7 @@ Verified with oxlint 1.86.0 (JS plugins, alpha) on Node.js 22. The built plugin 
 | `max-function-lines` | yes | rule options, `sourceCode` |
 | `no-change-hooks` | yes | `ClassDeclaration` decorators, `implements` clauses, `MethodDefinition` nodes, `sourceCode.ast` import declarations |
 | `no-class-inheritance` | yes | `ClassDeclaration` and `ClassExpression` nodes |
+| `no-custom-pipe` | yes | `ClassDeclaration` and `ClassExpression` decorators, `sourceCode.getScope` import bindings |
 | `no-declarable-accessor` | yes | `ClassDeclaration` decorators, `sourceCode.ast` import declarations |
 | `no-declarable-http-client` | no | oxlint reports `Error running JS plugin` once per linted file in place of all `stoic-angular` diagnostics and exits with status 1. The underlying error from `ESLintUtils.getParserServices()` says the rule `requires type information`. |
 | `no-declarable-private-method` | yes | `ClassDeclaration` decorators, `sourceCode.ast` import declarations |
