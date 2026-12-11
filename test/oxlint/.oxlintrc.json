@@ -11,6 +11,7 @@
     "stoic-angular/no-declarable-accessor": "error",
     "stoic-angular/no-declarable-http-client": "error",
     "stoic-angular/no-declarable-private-method": "error",
+    "stoic-angular/no-declarable-suffix": "error",
     "stoic-angular/no-else": "error",
     "stoic-angular/no-extra-exports": "error",
     "stoic-angular/no-inline-styles": "error",

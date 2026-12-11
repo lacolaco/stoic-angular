@@ -107,6 +107,12 @@ describe('configure', () => {
     });
   });
 
+  it('enables no-declarable-suffix with only the severity', () => {
+    expect(configure({ 'no-declarable-suffix': true }).rules).toEqual({
+      'stoic-angular/no-declarable-suffix': 'error',
+    });
+  });
+
   it('enables no-extra-exports with only the severity', () => {
     expect(configure({ 'no-extra-exports': true }).rules).toEqual({
       'stoic-angular/no-extra-exports': 'error',
@@ -321,6 +327,14 @@ describe('configure settings types', () => {
     configure({ 'no-declarable-http-client': {} });
     // @ts-expect-error false is not a valid setting
     configure({ 'no-declarable-http-client': false });
+  });
+
+  it('accepts only true for no-declarable-suffix', () => {
+    configure({ 'no-declarable-suffix': true });
+    // @ts-expect-error no-declarable-suffix has no options
+    configure({ 'no-declarable-suffix': {} });
+    // @ts-expect-error false is not a valid setting
+    configure({ 'no-declarable-suffix': false });
   });
 
   it('accepts only true for no-extra-exports', () => {
@@ -547,6 +561,7 @@ describe('settings derived from rule definitions', () => {
       | 'no-declarable-accessor'
       | 'no-declarable-http-client'
       | 'no-declarable-private-method'
+      | 'no-declarable-suffix'
       | 'no-detect-changes'
       | 'no-effect-signal-write'
       | 'no-else'
