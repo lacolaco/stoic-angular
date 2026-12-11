@@ -16,17 +16,22 @@ const angularEslintTemplateEntry = createRequire(import.meta.url).resolve(
 );
 
 interface Diagnostic {
-  code: string;
+  code?: string;
   filename: string;
   message: string;
 }
 
-function runOxlint(cwd: string, args: string[], config = '.oxlintrc.json'): Diagnostic[] {
+function runOxlint(
+  cwd: string,
+  args: string[],
+  config = '.oxlintrc.json',
+): { status: number | null; diagnostics: Diagnostic[] } {
   const result = spawnSync(oxlintBin, ['-c', config, '--format', 'json', ...args], {
     cwd,
     encoding: 'utf-8',
   });
-  return (JSON.parse(result.stdout) as { diagnostics: Diagnostic[] }).diagnostics;
+  const { diagnostics } = JSON.parse(result.stdout) as { diagnostics: Diagnostic[] };
+  return { status: result.status, diagnostics };
 }
 
 describe('oxlint jsPlugins compatibility', () => {
@@ -35,11 +40,11 @@ describe('oxlint jsPlugins compatibility', () => {
   beforeAll(() => {
     // The fixtures load the built plugin from dist/, so build it first
     execFileSync('pnpm', ['build'], { cwd: root, stdio: 'pipe' });
-    diagnostics = runOxlint(here, ['fixtures']);
+    ({ diagnostics } = runOxlint(here, ['fixtures']));
   }, 120_000);
 
   it('loads every enabled rule without internal errors', () => {
-    const internal = diagnostics.filter((d) => !d.code.startsWith('stoic-angular('));
+    const internal = diagnostics.filter((d) => !d.code?.startsWith('stoic-angular('));
     expect(internal).toEqual([]);
   });
 
@@ -124,7 +129,7 @@ describe('oxlint jsPlugins compatibility', () => {
   });
 
   it('reports only plugin errors when no-detect-changes is enabled alongside no-else', () => {
-    const reports = runOxlint(
+    const { diagnostics: reports } = runOxlint(
       here,
       ['fixtures/no-detect-changes', 'fixtures/no-else'],
       '.oxlintrc-no-detect-changes.json',
@@ -210,6 +215,39 @@ describe('oxlint jsPlugins compatibility', () => {
     expect(reports).toHaveLength(5);
   });
 
+  it('replaces stoic-angular diagnostics on every file when no-effect-signal-write is enabled', () => {
+    const work = mkdtempSync(path.join(tmpdir(), 'stoic-oxlint-typed-'));
+    try {
+      function configure(rules: Record<string, 'error'>): void {
+        writeFileSync(path.join(work, '.oxlintrc.json'), JSON.stringify({
+          jsPlugins: [{ name: 'stoic-angular', specifier: distEntry }],
+          rules,
+        }));
+      }
+
+      const files = ['branch.ts', 'effect.ts'];
+      cpSync(path.join(here, 'fixtures/no-else/sample.ts'), path.join(work, 'branch.ts'));
+      cpSync(path.join(here, 'fixtures/no-effect-signal-write/sample.ts'), path.join(work, 'effect.ts'));
+      configure({ 'stoic-angular/no-else': 'error' });
+      const baseline = runOxlint(work, files);
+      expect(baseline.diagnostics).toEqual([
+        expect.objectContaining({ code: 'stoic-angular(no-else)', filename: 'branch.ts' }),
+      ]);
+
+      configure({ 'stoic-angular/no-else': 'error', 'stoic-angular/no-effect-signal-write': 'error' });
+      const { status, diagnostics: reports } = runOxlint(work, files);
+      expect(status).toBe(1);
+      expect(reports.map((report) => report.filename).sort()).toEqual(files);
+      for (const report of reports) {
+        expect(report.code).toBeUndefined();
+        expect(report.message).toMatch(/^Error running JS plugin\./);
+        expect(report.message).toContain('requires type information');
+      }
+    } finally {
+      rmSync(work, { recursive: true, force: true });
+    }
+  });
+
   it('reports no-switch', () => {
     const reports = diagnostics.filter(
       (d) => d.code === 'stoic-angular(no-switch)' && d.filename.startsWith('fixtures/no-switch/'),
@@ -289,7 +327,7 @@ describe('oxlint jsPlugins compatibility', () => {
           rules: { '@angular-eslint/prefer-signals': 'error' },
         }),
       );
-      const reports = runOxlint(work, ['sample.component.ts']);
+      const { diagnostics: reports } = runOxlint(work, ['sample.component.ts']);
       expect(reports.every((d) => d.code === '@angular-eslint(prefer-signals)')).toBe(true);
       expect(reports).toHaveLength(3);
       expect(reports.some((d) => d.message.includes('@Input()'))).toBe(true);
@@ -305,7 +343,7 @@ describe('oxlint jsPlugins compatibility', () => {
           rules: { '@angular-eslint/prefer-signals': ['error', { useTypeChecking: true }] },
         }),
       );
-      const reports = runOxlint(work, ['sample.component.ts']);
+      const { diagnostics: reports } = runOxlint(work, ['sample.component.ts']);
       expect(reports.some((d) => d.message.includes('requires type information'))).toBe(true);
     });
   });
@@ -366,7 +404,7 @@ describe('oxlint jsPlugins compatibility', () => {
           },
         }),
       );
-      const reports = runOxlint(work, ['sample.ts']);
+      const { diagnostics: reports } = runOxlint(work, ['sample.ts']);
       expect(reports.filter((d) => d.code === '@angular-eslint(prefer-output-emitter-ref)')).toHaveLength(1);
       expect(
         reports.filter((d) => d.code === '@angular-eslint(prefer-host-metadata-property)'),
@@ -453,7 +491,7 @@ describe('oxlint jsPlugins compatibility', () => {
     });
 
     it('fails on .ts files because oxlint cannot run @angular-eslint/template-parser or extract inline templates', () => {
-      const reports = runOxlint(work, ['sample.component.ts']);
+      const { diagnostics: reports } = runOxlint(work, ['sample.component.ts']);
       expect(
         reports.some((d) => d.message.includes("requires '@angular-eslint/template-parser'")),
       ).toBe(true);
