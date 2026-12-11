@@ -105,17 +105,21 @@ describe('oxlint jsPlugins compatibility', () => {
     expect(reports).toHaveLength(3);
   });
 
-  it('fails with a type-information error when no-detect-changes is enabled', () => {
+  it('reports only plugin errors when no-detect-changes is enabled alongside no-else', () => {
     const reports = runOxlint(
       here,
-      ['fixtures/no-detect-changes'],
+      ['fixtures/no-detect-changes', 'fixtures/no-else'],
       '.oxlintrc-no-detect-changes.json',
     );
-    expect(reports).toEqual([
-      expect.objectContaining({
-        message: expect.stringMatching(/no-detect-changes.*requires type information/s),
-      }),
-    ]);
+    expect(reports).toHaveLength(2);
+    for (const filename of ['fixtures/no-detect-changes/sample.ts', 'fixtures/no-else/sample.ts']) {
+      expect(reports).toContainEqual(
+        expect.objectContaining({
+          filename,
+          message: expect.stringMatching(/^Error running JS plugin\..*requires type information/s),
+        }),
+      );
+    }
   });
 
   it('reports no-else', () => {

@@ -13,7 +13,7 @@ Verified with oxlint 1.86.0 (JS plugins, alpha) on Node.js 22. The built plugin 
 | `no-class-inheritance` | yes | `ClassDeclaration` and `ClassExpression` nodes |
 | `no-declarable-accessor` | yes | `ClassDeclaration` decorators, `sourceCode.ast` import declarations |
 | `no-declarable-private-method` | yes | `ClassDeclaration` decorators, `sourceCode.ast` import declarations |
-| `no-detect-changes` | no | `ESLintUtils.getParserServices` fails when the rule is enabled because oxlint JS plugins do not provide TypeScript parser services |
+| `no-detect-changes` | no | Leave this rule disabled in oxlint. It requires TypeScript parser services. Enabling it replaces all `stoic-angular` diagnostics for every linted file with `Error running JS plugin`. |
 | `no-else` | yes | `sourceCode.getFirstToken` |
 | `no-extra-exports` | yes | `Program:exit`, export declarations and specifiers, `sourceCode.ast` import declarations |
 | `no-inline-styles` | yes | `Decorator > CallExpression > ObjectExpression > Property` selector, `sourceCode.ast` import declarations |
@@ -42,7 +42,7 @@ Other findings:
 pnpm test test/oxlint
 ```
 
-The spec builds the plugin (`pnpm build`), runs the oxlint CLI over `test/oxlint/fixtures/` with `test/oxlint/.oxlintrc.json`, and checks its diagnostics. A separate config enables `no-detect-changes` and verifies that rule initialization fails with the type-information error.
+The spec builds the plugin (`pnpm build`), runs the oxlint CLI over `test/oxlint/fixtures/` with `test/oxlint/.oxlintrc.json`, and checks its diagnostics. A separate config enables `no-detect-changes` alongside `no-else` and verifies that both fixtures report only the plugin error about missing type information.
 
 To try it by hand:
 
