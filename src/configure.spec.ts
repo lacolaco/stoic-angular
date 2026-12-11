@@ -152,6 +152,20 @@ describe('configure', () => {
     });
   });
 
+  it.each([
+    '@angular-eslint/prefer-output-emitter-ref',
+    '@angular-eslint/prefer-host-metadata-property',
+    '@angular-eslint/prefer-service-decorator',
+    '@angular-eslint/no-pipe-impure',
+  ] as const)('enables %s and registers the @angular-eslint plugin', (ruleName) => {
+    const config = configure({ [ruleName]: true });
+    expect(config.plugins?.['stoic-angular']).toBe(plugin);
+    expect(config.plugins?.['@angular-eslint']).toBe(angularEslintPlugin);
+    expect(config.rules).toEqual({
+      [ruleName]: 'error',
+    });
+  });
+
   it('passes @angular-eslint/prefer-signals options through', () => {
     const options = { useTypeChecking: true };
     const config = configure({ '@angular-eslint/prefer-signals': options });
@@ -344,6 +358,27 @@ describe('configure settings types', () => {
     configure({ '@angular-eslint/prefer-signals': { preferInputSignals: 'yes' } });
     // @ts-expect-error unknown option key
     configure({ '@angular-eslint/prefer-signals': { unknownOption: true } });
+
+    configure({ '@angular-eslint/prefer-output-emitter-ref': true });
+    configure({ '@angular-eslint/prefer-host-metadata-property': true });
+    configure({ '@angular-eslint/prefer-service-decorator': true });
+    configure({ '@angular-eslint/no-pipe-impure': true });
+    // @ts-expect-error prefer-output-emitter-ref has no options
+    configure({ '@angular-eslint/prefer-output-emitter-ref': {} });
+    // @ts-expect-error false is not a valid setting
+    configure({ '@angular-eslint/prefer-output-emitter-ref': false });
+    // @ts-expect-error prefer-host-metadata-property has no options
+    configure({ '@angular-eslint/prefer-host-metadata-property': {} });
+    // @ts-expect-error false is not a valid setting
+    configure({ '@angular-eslint/prefer-host-metadata-property': false });
+    // @ts-expect-error prefer-service-decorator has no options
+    configure({ '@angular-eslint/prefer-service-decorator': {} });
+    // @ts-expect-error false is not a valid setting
+    configure({ '@angular-eslint/prefer-service-decorator': false });
+    // @ts-expect-error no-pipe-impure has no options
+    configure({ '@angular-eslint/no-pipe-impure': {} });
+    // @ts-expect-error false is not a valid setting
+    configure({ '@angular-eslint/no-pipe-impure': false });
   });
 
   it('returns a flat config object', () => {
@@ -386,6 +421,12 @@ describe('settings derived from rule definitions', () => {
         }
       | undefined
     >();
+    expectTypeOf<Settings['@angular-eslint/prefer-output-emitter-ref']>().toEqualTypeOf<true | undefined>();
+    expectTypeOf<Settings['@angular-eslint/prefer-host-metadata-property']>().toEqualTypeOf<
+      true | undefined
+    >();
+    expectTypeOf<Settings['@angular-eslint/prefer-service-decorator']>().toEqualTypeOf<true | undefined>();
+    expectTypeOf<Settings['@angular-eslint/no-pipe-impure']>().toEqualTypeOf<true | undefined>();
   });
 
   it('keeps plugin rule names and core rule names apart', () => {
@@ -413,6 +454,10 @@ describe('settings derived from rule definitions', () => {
       | 'complexity'
       | 'no-sequences'
       | '@angular-eslint/prefer-signals'
+      | '@angular-eslint/prefer-output-emitter-ref'
+      | '@angular-eslint/prefer-host-metadata-property'
+      | '@angular-eslint/prefer-service-decorator'
+      | '@angular-eslint/no-pipe-impure'
     >();
   });
 });
@@ -452,6 +497,10 @@ describe('defaults', () => {
         'no-else': true,
         'no-nested-ternary': true,
         '@angular-eslint/prefer-signals': true,
+        '@angular-eslint/prefer-output-emitter-ref': true,
+        '@angular-eslint/prefer-host-metadata-property': true,
+        '@angular-eslint/prefer-service-decorator': true,
+        '@angular-eslint/no-pipe-impure': true,
       }),
     ).toEqual(defaults());
   });
@@ -481,13 +530,28 @@ describe('defaults', () => {
   });
 
   it('does not register @angular-eslint when all @angular-eslint rules are false', () => {
-    const config = defaults({ '@angular-eslint/prefer-signals': false });
+    const config = defaults({
+      '@angular-eslint/prefer-signals': false,
+      '@angular-eslint/prefer-output-emitter-ref': false,
+      '@angular-eslint/prefer-host-metadata-property': false,
+      '@angular-eslint/prefer-service-decorator': false,
+      '@angular-eslint/no-pipe-impure': false,
+    });
     expect(config.plugins?.['@angular-eslint']).toBeUndefined();
-    expect(config.rules).not.toHaveProperty(['@angular-eslint/prefer-signals']);
+    for (const key of angularEslintRuleKeys) {
+      expect(config.rules).not.toHaveProperty([key]);
+    }
     expect(Object.values(config.rules ?? {})).not.toContain('off');
     expect(Object.keys(config.rules ?? {}).sort()).toEqual(
-      allKeys.filter((key) => key !== '@angular-eslint/prefer-signals'),
+      allKeys.filter((key) => !key.startsWith('@angular-eslint/')),
     );
+  });
+
+  it('keeps @angular-eslint registered when only some @angular-eslint rules are false', () => {
+    const config = defaults({ '@angular-eslint/no-pipe-impure': false });
+    expect(config.plugins?.['@angular-eslint']).toBe(angularEslintPlugin);
+    expect(config.rules).not.toHaveProperty(['@angular-eslint/no-pipe-impure']);
+    expect(config.rules).toHaveProperty(['@angular-eslint/prefer-output-emitter-ref'], 'error');
   });
 
   it('does not change configure', () => {
@@ -516,6 +580,14 @@ describe('defaults overrides types', () => {
         additionalSignalCreationFunctions: [],
       },
     });
+    defaults({ '@angular-eslint/prefer-output-emitter-ref': true });
+    defaults({ '@angular-eslint/prefer-output-emitter-ref': false });
+    defaults({ '@angular-eslint/prefer-host-metadata-property': true });
+    defaults({ '@angular-eslint/prefer-host-metadata-property': false });
+    defaults({ '@angular-eslint/prefer-service-decorator': true });
+    defaults({ '@angular-eslint/prefer-service-decorator': false });
+    defaults({ '@angular-eslint/no-pipe-impure': true });
+    defaults({ '@angular-eslint/no-pipe-impure': false });
   });
 
   it('rejects unknown names and invalid options', () => {
@@ -527,6 +599,14 @@ describe('defaults overrides types', () => {
     defaults({ '@angular-eslint/prefer-signal': false });
     // @ts-expect-error preferInputSignals must be a boolean
     defaults({ '@angular-eslint/prefer-signals': { preferInputSignals: 'yes' } });
+    // @ts-expect-error prefer-output-emitter-ref has no options
+    defaults({ '@angular-eslint/prefer-output-emitter-ref': {} });
+    // @ts-expect-error prefer-host-metadata-property has no options
+    defaults({ '@angular-eslint/prefer-host-metadata-property': {} });
+    // @ts-expect-error prefer-service-decorator has no options
+    defaults({ '@angular-eslint/prefer-service-decorator': {} });
+    // @ts-expect-error no-pipe-impure has no options
+    defaults({ '@angular-eslint/no-pipe-impure': {} });
     // @ts-expect-error maxLines must be a number
     defaults({ 'max-function-lines': { maxLines: 'eight' } });
     // @ts-expect-error no-else has no options
@@ -555,6 +635,16 @@ describe('defaults overrides types', () => {
         }
       | undefined
     >();
+    expectTypeOf<Overrides['@angular-eslint/prefer-output-emitter-ref']>().toEqualTypeOf<
+      boolean | undefined
+    >();
+    expectTypeOf<Overrides['@angular-eslint/prefer-host-metadata-property']>().toEqualTypeOf<
+      boolean | undefined
+    >();
+    expectTypeOf<Overrides['@angular-eslint/prefer-service-decorator']>().toEqualTypeOf<
+      boolean | undefined
+    >();
+    expectTypeOf<Overrides['@angular-eslint/no-pipe-impure']>().toEqualTypeOf<boolean | undefined>();
   });
 
   it('only accepts the same rule names as configure', () => {

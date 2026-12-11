@@ -26,7 +26,12 @@ Other findings:
 - Rules created with `ESLintUtils.RuleCreator` from `@typescript-eslint/utils` run unchanged; no `eslintCompatPlugin` wrapper is needed.
 - The plugin is loaded with an alias (`{ "name": "stoic-angular", "specifier": ... }`), so diagnostics appear as `stoic-angular(<rule>)` and rules are configured as `stoic-angular/<rule>`.
 - oxlint JS plugins have no type information, so rules that need it cannot run there.
-- Importing `@angular-eslint/eslint-plugin` from `dist/index.js` does not break loading `stoic-angular` in oxlint. `@angular-eslint/prefer-signals` is not re-exported in `stoic-angular`'s `rules` object, so oxlint users load `@angular-eslint/eslint-plugin` separately in `jsPlugins` (e.g. `{ "name": "@angular-eslint", "specifier": "./node_modules/@angular-eslint/eslint-plugin/dist/index.js" }`). With default options (`useTypeChecking: false`), `@angular-eslint/prefer-signals` runs in oxlint and reports `@Input()`, `@ViewChild()`, and signal properties missing `readonly`; passing `{ "useTypeChecking": true }` fails because oxlint JS plugins have no type information.
+- Importing `@angular-eslint/eslint-plugin` from `dist/index.js` does not break loading `stoic-angular` in oxlint. None of the `@angular-eslint` rules are re-exported in `stoic-angular`'s `rules` object, so oxlint users load `@angular-eslint/eslint-plugin` separately in `jsPlugins` (e.g. `{ "name": "@angular-eslint", "specifier": "./node_modules/@angular-eslint/eslint-plugin/dist/index.js" }`):
+  - `@angular-eslint/prefer-signals`: runs under default options (`useTypeChecking: false`) and reports `@Input()`, `@ViewChild()`, and signal properties missing `readonly`; passing `{ "useTypeChecking": true }` fails because oxlint JS plugins have no type information.
+  - `@angular-eslint/prefer-output-emitter-ref`: runs and reports `@Output()`.
+  - `@angular-eslint/prefer-host-metadata-property`: runs and reports `@HostBinding` and `@HostListener`.
+  - `@angular-eslint/prefer-service-decorator`: runs, reports `@Injectable({ providedIn: 'root' })`, and supports `--fix` to rewrite it to `@Service()` and update the `@angular/core` import.
+  - `@angular-eslint/no-pipe-impure`: runs and reports `pure: false` on `@Pipe`.
 
 ## How to verify
 

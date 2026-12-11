@@ -244,4 +244,98 @@ describe('oxlint jsPlugins compatibility', () => {
       expect(reports.some((d) => d.message.includes('requires type information'))).toBe(true);
     });
   });
+
+  describe('@angular-eslint additional rules', () => {
+    let work = '';
+    const sampleSource = [
+      "import { Component, EventEmitter, HostBinding, HostListener, Injectable, Output, Pipe, PipeTransform } from '@angular/core';",
+      "@Component({ selector: 'app-sample', template: '' })",
+      'export class SampleComponent {',
+      '  @Output() changed = new EventEmitter<void>();',
+      "  @HostBinding('class.active') active = false;",
+      "  @HostListener('click') onClick(): void {}",
+      '}',
+      "@Injectable({ providedIn: 'root' })",
+      'export class SampleService {}',
+      "@Pipe({ name: 'sample', pure: false })",
+      'export class SamplePipe implements PipeTransform {',
+      '  transform(value: string): string {',
+      '    return value;',
+      '  }',
+      '}',
+      '',
+    ].join('\n');
+
+    beforeAll(() => {
+      work = mkdtempSync(path.join(tmpdir(), 'stoic-oxlint-ng-more-'));
+      writeFileSync(path.join(work, 'sample.ts'), sampleSource);
+    });
+
+    afterAll(() => {
+      rmSync(work, { recursive: true, force: true });
+    });
+
+    it('is not re-exported under stoic-angular rules', async () => {
+      const built = (await import(distEntry)) as { default: { rules: Record<string, unknown> } };
+      for (const name of [
+        'prefer-output-emitter-ref',
+        'prefer-host-metadata-property',
+        'prefer-service-decorator',
+        'no-pipe-impure',
+      ]) {
+        expect(built.default.rules).not.toHaveProperty(name);
+        expect(built.default.rules).not.toHaveProperty(`@angular-eslint/${name}`);
+      }
+    });
+
+    it('reports prefer-output-emitter-ref, prefer-host-metadata-property, prefer-service-decorator, and no-pipe-impure', () => {
+      writeFileSync(
+        path.join(work, '.oxlintrc.json'),
+        JSON.stringify({
+          jsPlugins: [{ name: '@angular-eslint', specifier: angularEslintEntry }],
+          rules: {
+            '@angular-eslint/prefer-output-emitter-ref': 'error',
+            '@angular-eslint/prefer-host-metadata-property': 'error',
+            '@angular-eslint/prefer-service-decorator': 'error',
+            '@angular-eslint/no-pipe-impure': 'error',
+          },
+        }),
+      );
+      const reports = runOxlint(work, ['sample.ts']);
+      expect(reports.filter((d) => d.code === '@angular-eslint(prefer-output-emitter-ref)')).toHaveLength(1);
+      expect(
+        reports.filter((d) => d.code === '@angular-eslint(prefer-host-metadata-property)'),
+      ).toHaveLength(2);
+      expect(reports.filter((d) => d.code === '@angular-eslint(prefer-service-decorator)')).toHaveLength(1);
+      expect(reports.filter((d) => d.code === '@angular-eslint(no-pipe-impure)')).toHaveLength(1);
+      expect(reports).toHaveLength(5);
+    });
+
+    it('rewrites @Injectable({ providedIn: "root" }) to @Service() with --fix', () => {
+      const fixFile = path.join(work, 'fix-service.ts');
+      writeFileSync(
+        fixFile,
+        [
+          "import { Injectable } from '@angular/core';",
+          "@Injectable({ providedIn: 'root' })",
+          'export class FixService {}',
+          '',
+        ].join('\n'),
+      );
+      writeFileSync(
+        path.join(work, '.oxlintrc.json'),
+        JSON.stringify({
+          jsPlugins: [{ name: '@angular-eslint', specifier: angularEslintEntry }],
+          rules: {
+            '@angular-eslint/prefer-service-decorator': 'error',
+          },
+        }),
+      );
+      runOxlint(work, ['--fix', 'fix-service.ts']);
+      const fixed = readFileSync(fixFile, 'utf-8');
+      expect(fixed).toContain("import { Service } from '@angular/core';");
+      expect(fixed).toContain('@Service()');
+      expect(fixed).not.toContain('Injectable');
+    });
+  });
 });
