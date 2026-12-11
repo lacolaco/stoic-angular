@@ -201,6 +201,15 @@ describe('oxlint jsPlugins compatibility', () => {
     expect(reports).toHaveLength(17);
   });
 
+  it('reports no-pipe-injection for inject(), constructor parameters, @Inject(), provider entries and provider objects, but not imports', () => {
+    const reports = diagnostics.filter(
+      (d) =>
+        d.code === 'stoic-angular(no-pipe-injection)' &&
+        d.filename.startsWith('fixtures/no-pipe-injection/'),
+    );
+    expect(reports).toHaveLength(5);
+  });
+
   it('reports no-switch', () => {
     const reports = diagnostics.filter(
       (d) => d.code === 'stoic-angular(no-switch)' && d.filename.startsWith('fixtures/no-switch/'),

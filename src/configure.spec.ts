@@ -155,6 +155,14 @@ describe('configure', () => {
     });
   });
 
+  it('enables no-pipe-injection with only the severity', () => {
+    expect(configure({ 'no-pipe-injection': true }).rules).toEqual({
+      'stoic-angular/no-pipe-injection': 'error',
+    });
+    expect(defaults().rules).toHaveProperty(['stoic-angular/no-pipe-injection'], 'error');
+    expect(defaults({ 'no-pipe-injection': false }).rules).not.toHaveProperty(['stoic-angular/no-pipe-injection']);
+  });
+
   it('enables no-template-url with only the severity', () => {
     expect(configure({ 'no-template-url': true }).rules).toEqual({
       'stoic-angular/no-template-url': 'error',
@@ -533,6 +541,7 @@ describe('settings derived from rule definitions', () => {
       | 'no-legacy-animations'
       | 'no-legacy-forms'
       | 'no-legacy-http'
+      | 'no-pipe-injection'
       | 'no-switch'
       | 'no-template-url'
       | 'no-nested-ternary'
