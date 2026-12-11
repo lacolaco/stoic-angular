@@ -228,6 +228,7 @@ describe('smoke test: templateDefaults in defineConfig extends', () => {
       overrideConfig: defineConfig(
         {
           files: ['**/*.ts'],
+          languageOptions: typedLanguageOptions,
           extends: [...angular.configs.tsRecommended, plugin.defaults()],
           processor: angular.processInlineTemplates,
         },
@@ -245,17 +246,17 @@ describe('smoke test: templateDefaults in defineConfig extends', () => {
       plugin.templateDefaults(),
     ]);
     const [badResult] = await eslint.lintText(inlineTemplateBad, {
-      filePath: path.join(cwd, 'inline-bad.component.ts'),
+      filePath: path.join(cwd, 'component.ts'),
     });
     const badReports = badResult.messages.filter(
       (m) => m.ruleId === '@angular-eslint/template/prefer-self-closing-tags',
     );
     expect(badReports).toHaveLength(1);
     expect(badReports[0]?.severity).toBe(2);
-    expect(badResult.messages.some((m) => m.fatal)).toBe(false);
+    expect(badResult.messages.filter((m) => m.fatal)).toEqual([]);
 
     const [goodResult] = await eslint.lintText(inlineTemplateGood, {
-      filePath: path.join(cwd, 'inline-good.component.ts'),
+      filePath: path.join(cwd, 'component.ts'),
     });
     expect(
       goodResult.messages.filter(
@@ -296,7 +297,7 @@ describe('smoke test: templateDefaults in defineConfig extends', () => {
       ).toHaveLength(0);
 
       const [inlineBad] = await eslint.lintText(inlineTemplateBad, {
-        filePath: path.join(cwd, 'inline.component.ts'),
+        filePath: path.join(cwd, 'component.ts'),
       });
       expect(
         inlineBad.messages.filter(
@@ -312,7 +313,7 @@ describe('smoke test: templateDefaults in defineConfig extends', () => {
       plugin.templateDefaults({ '@angular-eslint/template/prefer-self-closing-tags': false }),
     ]);
     const [result] = await eslint.lintText(inlineTemplateBad, {
-      filePath: path.join(cwd, 'inline-disabled.component.ts'),
+      filePath: path.join(cwd, 'component.ts'),
     });
     expect(
       result.messages.filter(
