@@ -14,6 +14,7 @@ import {
 } from './angular-eslint-template-rules.js';
 import { coreRules, type CoreRuleName } from './core-rules.js';
 import { noChangeHooks } from './rules/angular/no-change-hooks.js';
+import { noCustomPipe } from './rules/angular/no-custom-pipe.js';
 import { noDeclarableAccessor } from './rules/angular/no-declarable-accessor.js';
 import { noDeclarableHttpClient } from './rules/angular/no-declarable-http-client.js';
 import { noDeclarablePrivateMethod } from './rules/angular/no-declarable-private-method.js';
@@ -50,6 +51,7 @@ export const rules = {
   'max-function-lines': maxFunctionLines,
   'no-change-hooks': noChangeHooks,
   'no-class-inheritance': noClassInheritance,
+  'no-custom-pipe': noCustomPipe,
   'no-declarable-accessor': noDeclarableAccessor,
   'no-declarable-http-client': noDeclarableHttpClient,
   'no-declarable-private-method': noDeclarablePrivateMethod,

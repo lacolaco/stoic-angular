@@ -7,6 +7,7 @@
     "stoic-angular/max-function-lines": "error",
     "stoic-angular/no-change-hooks": "error",
     "stoic-angular/no-class-inheritance": "error",
+    "stoic-angular/no-custom-pipe": "error",
     "stoic-angular/no-declarable-accessor": "error",
     "stoic-angular/no-declarable-private-method": "error",
     "stoic-angular/no-else": "error",
