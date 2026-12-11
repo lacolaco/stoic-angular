@@ -26,3 +26,7 @@ import type { ComponentFixture } from '@angular/core/testing';
 
 declare const fixture: ComponentFixture<unknown>;
 fixture.detectChanges();
+
+import { HttpClientModule } from '@angular/common/http';
+
+export const legacyHttp = HttpClientModule;

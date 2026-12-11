@@ -22,6 +22,7 @@ import { noExtraExports } from './rules/angular/no-extra-exports.js';
 import { noInlineStyles } from './rules/angular/no-inline-styles.js';
 import { noLegacyAnimations } from './rules/angular/no-legacy-animations.js';
 import { noLegacyForms } from './rules/angular/no-legacy-forms.js';
+import { noLegacyHttp } from './rules/angular/no-legacy-http.js';
 import { noTemplateUrl } from './rules/angular/no-template-url.js';
 import { noClassInheritance } from './rules/classes/no-class-inheritance.js';
 import { callOrPass } from './rules/functions/call-or-pass.js';
@@ -59,6 +60,7 @@ export const rules = {
   'no-inline-union': noInlineUnion,
   'no-legacy-animations': noLegacyAnimations,
   'no-legacy-forms': noLegacyForms,
+  'no-legacy-http': noLegacyHttp,
   'no-switch': noSwitch,
   'no-template-url': noTemplateUrl,
 };

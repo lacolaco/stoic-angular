@@ -21,6 +21,7 @@ Verified with oxlint 1.86.0 (JS plugins, alpha) on Node.js 22. The built plugin 
 | `no-inline-union` | yes | `TSUnionType` visitor, parent chain walk |
 | `no-legacy-animations` | yes | `ImportDeclaration`, `ExportNamedDeclaration`, `ExportAllDeclaration`, `ImportExpression`, `TSImportType` |
 | `no-legacy-forms` | yes | `ImportDeclaration`, `ExportNamedDeclaration`, `ExportAllDeclaration`, `ImportExpression`, `TSImportType` |
+| `no-legacy-http` | yes | `Program` with `sourceCode.scopeManager` (`variables`, `defs`, `references`, `isWrite`, `writeExpr`), `ImportDeclaration`, `ExportNamedDeclaration`, `TSImportEqualsDeclaration` definitions, `MemberExpression`, `ObjectPattern`, `TSQualifiedName`, `TSImportType`, `ImportExpression` and `AwaitExpression` nodes |
 | `no-switch` | yes | `SwitchStatement` and `SwitchCase` nodes |
 | `no-template-url` | yes | `context.filename`, `context.sourceCode.ast` import declarations, `context.sourceCode.lines`, `node:fs`, `--fix` |
 

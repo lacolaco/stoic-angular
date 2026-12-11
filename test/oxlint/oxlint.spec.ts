@@ -201,6 +201,15 @@ describe('oxlint jsPlugins compatibility', () => {
     expect(reports).toHaveLength(8);
   });
 
+  it('reports no-legacy-http for legacy @angular/common/http imports, re-exports, namespace and require members, destructuring, dynamic imports, and import types, while allowing modern APIs', () => {
+    const reports = diagnostics.filter(
+      (d) =>
+        d.code === 'stoic-angular(no-legacy-http)' &&
+        d.filename.startsWith('fixtures/no-legacy-http/'),
+    );
+    expect(reports).toHaveLength(17);
+  });
+
   it('reports no-switch', () => {
     const reports = diagnostics.filter(
       (d) => d.code === 'stoic-angular(no-switch)' && d.filename.startsWith('fixtures/no-switch/'),
