@@ -13,7 +13,7 @@ Verified with oxlint 1.86.0 (JS plugins, alpha) on Node.js 22. The built plugin 
 | `no-class-inheritance` | yes | `ClassDeclaration` and `ClassExpression` nodes |
 | `no-custom-pipe` | yes | `ClassDeclaration` and `ClassExpression` decorators, `sourceCode.getScope` import bindings |
 | `no-declarable-accessor` | yes | `ClassDeclaration` decorators, `sourceCode.ast` import declarations |
-| `no-declarable-http-client` | no | oxlint reports `Error running JS plugin` once per linted file in place of all `stoic-angular` diagnostics and exits with status 1. The underlying error from `ESLintUtils.getParserServices()` says the rule `requires type information`. |
+| `no-declarable-http-client` | yes | `CallExpression` and constructor `MethodDefinition` nodes, `sourceCode.getScope` import bindings |
 | `no-declarable-private-method` | yes | `ClassDeclaration` decorators, `sourceCode.ast` import declarations |
 | `no-detect-changes` | no | Leave this rule disabled in oxlint. It requires TypeScript parser services. Enabling it replaces all `stoic-angular` diagnostics for every linted file with `Error running JS plugin`. |
 | `no-else` | yes | `sourceCode.getFirstToken` |
@@ -45,7 +45,7 @@ Other findings:
 pnpm test test/oxlint
 ```
 
-The spec builds the plugin (`pnpm build`), runs the oxlint CLI over `test/oxlint/fixtures/` with `test/oxlint/.oxlintrc.json`, and checks its diagnostics. Separate configs enable `no-detect-changes` alongside `no-else`, and `no-declarable-http-client` alongside `no-class-inheritance`, and verify that both fixtures of each report only the plugin error about missing type information.
+The spec builds the plugin (`pnpm build`), runs the oxlint CLI over `test/oxlint/fixtures/` with `test/oxlint/.oxlintrc.json`, and checks its diagnostics. A separate config enables `no-detect-changes` alongside `no-else` and verifies that both fixtures report only the plugin error about missing type information.
 
 To try it by hand:
 

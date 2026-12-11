@@ -91,14 +91,11 @@ describe('smoke test: enabling every rule through defaults in defineConfig exten
     expect(messages.some((m) => m.fatal)).toBe(false);
   });
 
-  it('requires parser services for the typed rules and can omit them for untyped linting', async () => {
+  it('requires parser services for no-detect-changes and can omit it for untyped linting', async () => {
     await expect(lintWith(plugin.defaults(), { parser: tsParser })).rejects.toThrow(
-      /stoic-angular\/no-(detect-changes|declarable-http-client).*requires type information/s,
+      /stoic-angular\/no-detect-changes.*requires type information/s,
     );
-    const messages = await lintWith(
-      plugin.defaults({ 'no-detect-changes': false, 'no-declarable-http-client': false }),
-      { parser: tsParser },
-    );
+    const messages = await lintWith(plugin.defaults({ 'no-detect-changes': false }), { parser: tsParser });
     expect(messages.some((message) => message.fatal)).toBe(false);
   });
 
