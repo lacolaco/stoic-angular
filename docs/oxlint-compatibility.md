@@ -17,6 +17,7 @@ Verified with oxlint 1.86.0 (JS plugins, alpha) on Node.js 22. The built plugin 
 | `no-extra-exports` | yes | `Program:exit`, export declarations and specifiers, `sourceCode.ast` import declarations |
 | `no-inline-styles` | yes | `Decorator > CallExpression > ObjectExpression > Property` selector, `sourceCode.ast` import declarations |
 | `no-inline-union` | yes | `TSUnionType` visitor, parent chain walk |
+| `no-legacy-animations` | yes | `ImportDeclaration`, `ExportNamedDeclaration`, `ExportAllDeclaration`, `ImportExpression`, `TSImportType` |
 | `no-legacy-forms` | yes | `ImportDeclaration`, `ExportNamedDeclaration`, `ExportAllDeclaration`, `ImportExpression`, `TSImportType` |
 | `no-switch` | yes | `SwitchStatement` and `SwitchCase` nodes |
 | `no-template-url` | yes | `context.filename`, `context.sourceCode.ast` import declarations, `context.sourceCode.lines`, `node:fs`, `--fix` |

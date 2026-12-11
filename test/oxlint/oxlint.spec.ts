@@ -136,6 +136,15 @@ describe('oxlint jsPlugins compatibility', () => {
     expect(reports).toHaveLength(2);
   });
 
+  it('reports no-legacy-animations for legacy animation imports, re-exports, dynamic imports, and import types, but not @angular/platform-browser', () => {
+    const reports = diagnostics.filter(
+      (d) =>
+        d.code === 'stoic-angular(no-legacy-animations)' &&
+        d.filename.startsWith('fixtures/no-legacy-animations/'),
+    );
+    expect(reports).toHaveLength(11);
+  });
+
   it('reports no-legacy-forms for @angular/forms imports, re-exports, dynamic imports, and import types, but not subpaths', () => {
     const reports = diagnostics.filter(
       (d) =>
