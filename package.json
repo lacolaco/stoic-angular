@@ -63,7 +63,6 @@
     "@angular-eslint/eslint-plugin-template": "^22.8.0",
     "@angular/common": "22.0.0",
     "@angular/core": "22.0.0",
-    "@angular/forms": "22.0.0",
     "@types/node": "^26.2.0",
     "@typescript-eslint/parser": "^8.67.0",
     "@typescript-eslint/rule-tester": "^8.67.0",

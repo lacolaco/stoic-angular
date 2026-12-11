@@ -20,7 +20,6 @@ import { noDeclarableHttpClient } from './rules/angular/no-declarable-http-clien
 import { noDeclarablePrivateMethod } from './rules/angular/no-declarable-private-method.js';
 import { noDeclarableSuffix } from './rules/angular/no-declarable-suffix.js';
 import { noDetectChanges } from './rules/angular/no-detect-changes.js';
-import { noEffectSignalWrite } from './rules/angular/no-effect-signal-write.js';
 import { noExtraExports } from './rules/angular/no-extra-exports.js';
 import { noInlineStyles } from './rules/angular/no-inline-styles.js';
 import { noLegacyAnimations } from './rules/angular/no-legacy-animations.js';
@@ -60,7 +59,6 @@ export const rules = {
   'no-declarable-private-method': noDeclarablePrivateMethod,
   'no-declarable-suffix': noDeclarableSuffix,
   'no-detect-changes': noDetectChanges,
-  'no-effect-signal-write': noEffectSignalWrite,
   'no-else': noElse,
   'no-extra-exports': noExtraExports,
   'no-inline-styles': noInlineStyles,
