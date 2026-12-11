@@ -21,8 +21,8 @@ interface Diagnostic {
   message: string;
 }
 
-function runOxlint(cwd: string, args: string[], config = '.oxlintrc.json'): Diagnostic[] {
-  const result = spawnSync(oxlintBin, ['-c', config, '--format', 'json', ...args], {
+function runOxlint(cwd: string, args: string[]): Diagnostic[] {
+  const result = spawnSync(oxlintBin, ['-c', '.oxlintrc.json', '--format', 'json', ...args], {
     cwd,
     encoding: 'utf-8',
   });
@@ -121,23 +121,6 @@ describe('oxlint jsPlugins compatibility', () => {
         d.filename.startsWith('fixtures/no-declarable-private-method/'),
     );
     expect(reports).toHaveLength(3);
-  });
-
-  it('reports only plugin errors when no-detect-changes is enabled alongside no-else', () => {
-    const reports = runOxlint(
-      here,
-      ['fixtures/no-detect-changes', 'fixtures/no-else'],
-      '.oxlintrc-no-detect-changes.json',
-    );
-    expect(reports).toHaveLength(2);
-    for (const filename of ['fixtures/no-detect-changes/sample.ts', 'fixtures/no-else/sample.ts']) {
-      expect(reports).toContainEqual(
-        expect.objectContaining({
-          filename,
-          message: expect.stringMatching(/^Error running JS plugin\..*requires type information/s),
-        }),
-      );
-    }
   });
 
   it('reports no-declarable-suffix for named, namespace and bare decorators on declarations and named class expressions', () => {

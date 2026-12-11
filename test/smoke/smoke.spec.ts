@@ -5,7 +5,6 @@ import { ESLint, type Linter } from 'eslint';
 import { defineConfig } from 'eslint/config';
 import { describe, expect, it } from 'vitest';
 import plugin from '../../src/index';
-import { typedLanguageOptions } from '../support/typed-linting';
 
 const cwd = import.meta.dirname;
 
@@ -15,7 +14,7 @@ async function lintSample(settings: Parameters<typeof plugin.configure>[0]): Pro
 
 async function lintWith(
   config: Linter.Config,
-  languageOptions: Linter.LanguageOptions = typedLanguageOptions,
+  languageOptions: Linter.LanguageOptions = { parser: tsParser },
 ): Promise<Linter.LintMessage[]> {
   const eslint = new ESLint({
     cwd,
@@ -86,17 +85,8 @@ describe('smoke test: enabling every rule through defaults in defineConfig exten
     const ruleIds = new Set(messages.map((m) => m.ruleId));
     expect(ruleIds.has(ruleId)).toBe(true);
     expect(ruleIds.has('no-nested-ternary')).toBe(true);
-    expect(ruleIds.has('stoic-angular/no-detect-changes')).toBe(true);
     expect(ruleIds.has('stoic-angular/no-legacy-http')).toBe(true);
     expect(messages.some((m) => m.fatal)).toBe(false);
-  });
-
-  it('requires parser services for no-detect-changes and can omit it for untyped linting', async () => {
-    await expect(lintWith(plugin.defaults(), { parser: tsParser })).rejects.toThrow(
-      /stoic-angular\/no-detect-changes.*requires type information/s,
-    );
-    const messages = await lintWith(plugin.defaults({ 'no-detect-changes': false }), { parser: tsParser });
-    expect(messages.some((message) => message.fatal)).toBe(false);
   });
 
   it('does not report a rule that is set to false', async () => {
@@ -116,7 +106,7 @@ describe('smoke test: enabling every rule through defaults in defineConfig exten
       overrideConfigFile: true,
       overrideConfig: defineConfig({
         files: ['**/*.ts'],
-        languageOptions: typedLanguageOptions,
+        languageOptions: { parser: tsParser },
         extends: [...angular.configs.tsRecommended, plugin.defaults()],
       }),
     });
@@ -145,7 +135,7 @@ describe('smoke test: enabling every rule through defaults in defineConfig exten
       overrideConfigFile: true,
       overrideConfig: defineConfig({
         files: ['**/*.ts'],
-        languageOptions: typedLanguageOptions,
+        languageOptions: { parser: tsParser },
         extends: [
           ...angular.configs.tsRecommended,
           plugin.defaults({
@@ -230,7 +220,7 @@ describe('smoke test: templateDefaults in defineConfig extends', () => {
       overrideConfig: defineConfig(
         {
           files: ['**/*.ts'],
-          languageOptions: typedLanguageOptions,
+          languageOptions: { parser: tsParser },
           extends: [...angular.configs.tsRecommended, plugin.defaults()],
           processor: angular.processInlineTemplates,
         },
