@@ -89,15 +89,15 @@ describe('configure', () => {
     });
   });
 
-  it('enables no-declarable-private-method with only the severity', () => {
-    expect(configure({ 'no-declarable-private-method': true }).rules).toEqual({
-      'stoic-angular/no-declarable-private-method': 'error',
+  it('enables no-declarable-hidden-member with only the severity', () => {
+    expect(configure({ 'no-declarable-hidden-member': true }).rules).toEqual({
+      'stoic-angular/no-declarable-hidden-member': 'error',
     });
   });
 
-  it('passes the option of no-declarable-private-method through', () => {
-    expect(configure({ 'no-declarable-private-method': { allowPipe: true } }).rules).toEqual({
-      'stoic-angular/no-declarable-private-method': ['error', { allowPipe: true }],
+  it('passes the option of no-declarable-hidden-member through', () => {
+    expect(configure({ 'no-declarable-hidden-member': { allowPipe: true } }).rules).toEqual({
+      'stoic-angular/no-declarable-hidden-member': ['error', { allowPipe: true }],
     });
   });
 
@@ -297,16 +297,16 @@ describe('configure settings types', () => {
     configure({ 'no-declarable-accessor': false });
   });
 
-  it('accepts boolean keys for the kinds of no-declarable-private-method', () => {
-    configure({ 'no-declarable-private-method': true });
-    configure({ 'no-declarable-private-method': { allowPipe: true } });
-    configure({ 'no-declarable-private-method': {} });
+  it('accepts boolean keys for the kinds of no-declarable-hidden-member', () => {
+    configure({ 'no-declarable-hidden-member': true });
+    configure({ 'no-declarable-hidden-member': { allowPipe: true } });
+    configure({ 'no-declarable-hidden-member': {} });
     // @ts-expect-error the key is allowPipe, not pipe
-    configure({ 'no-declarable-private-method': { pipe: true } });
+    configure({ 'no-declarable-hidden-member': { pipe: true } });
     // @ts-expect-error the value must be a boolean
-    configure({ 'no-declarable-private-method': { allowPipe: 'yes' } });
+    configure({ 'no-declarable-hidden-member': { allowPipe: 'yes' } });
     // @ts-expect-error false is not a valid setting
-    configure({ 'no-declarable-private-method': false });
+    configure({ 'no-declarable-hidden-member': false });
   });
 
   it('accepts only true for no-declarable-http-client', () => {
@@ -532,7 +532,7 @@ describe('settings derived from rule definitions', () => {
       | 'no-custom-pipe'
       | 'no-declarable-accessor'
       | 'no-declarable-http-client'
-      | 'no-declarable-private-method'
+      | 'no-declarable-hidden-member'
       | 'no-declarable-suffix'
       | 'no-else'
       | 'no-extra-exports'

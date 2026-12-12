@@ -33,7 +33,7 @@ The rule does not use type information. It reads the `import` declarations of th
 
 A decorator imported from another module, a locally defined decorator with the same name, and a file that does not import from `@angular/core` are not checked. Only the call form `@Component({...})` is checked.
 
-Limitations: a decorator that is re-exported through another module (for example `export { Component } from '@angular/core'` in a shared file) is missed, because the rule does not follow imports across files. A local variable that shadows the imported name is not detected. See also [`no-declarable-private-method`](no-declarable-private-method.md), which recognizes decorators the same way.
+Limitations: a decorator that is re-exported through another module (for example `export { Component } from '@angular/core'` in a shared file) is missed, because the rule does not follow imports across files. A local variable that shadows the imported name is not detected. See also [`no-declarable-hidden-member`](no-declarable-hidden-member.md), which recognizes decorators the same way.
 
 ### Examples
 
@@ -82,7 +82,7 @@ function labelOf(mode: PanelMode): string {
 
 @Component({ selector: 'app-panel', template: '' })
 export class Panel {
-  protected readonly label = labelOf('wide');
+  readonly label = labelOf('wide');
 }
 ```
 

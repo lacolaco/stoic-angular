@@ -114,11 +114,11 @@ describe('oxlint jsPlugins compatibility', () => {
     expect(reports).toHaveLength(1);
   });
 
-  it('reports no-declarable-private-method for a component, a directive and a pipe', () => {
+  it('reports no-declarable-hidden-member for a component, a directive and a pipe', () => {
     const reports = diagnostics.filter(
       (d) =>
-        d.code === 'stoic-angular(no-declarable-private-method)' &&
-        d.filename.startsWith('fixtures/no-declarable-private-method/'),
+        d.code === 'stoic-angular(no-declarable-hidden-member)' &&
+        d.filename.startsWith('fixtures/no-declarable-hidden-member/'),
     );
     expect(reports).toHaveLength(3);
   });

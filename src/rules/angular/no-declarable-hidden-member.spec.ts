@@ -1,7 +1,7 @@
 import { RuleTester } from '@typescript-eslint/rule-tester';
 import { Linter } from 'eslint';
 import { afterAll, describe, expect, it } from 'vitest';
-import { noDeclarablePrivateMethod } from './no-declarable-private-method';
+import { noDeclarableHiddenMember } from './no-declarable-hidden-member';
 
 RuleTester.afterAll = afterAll;
 RuleTester.describe = describe;
@@ -9,58 +9,8 @@ RuleTester.it = it;
 
 const tester = new RuleTester();
 
-tester.run('no-declarable-private-method', noDeclarablePrivateMethod, {
+tester.run('no-declarable-hidden-member', noDeclarableHiddenMember, {
   valid: [
-    {
-      name: 'private arrow function fields are allowed',
-      code: `import { Component } from '@angular/core';
-@Component({ template: '' })
-export class Panel {
-  private readonly tally = (): number => 1;
-}`,
-    },
-    {
-      name: 'private function expression fields are allowed',
-      code: `import { Component } from '@angular/core';
-@Component({ template: '' })
-export class Panel {
-  private readonly tally = function (): number {
-    return 1;
-  };
-}`,
-    },
-    {
-      name: '#private arrow function fields are allowed',
-      code: `import { Component } from '@angular/core';
-@Component({ template: '' })
-export class Panel {
-  readonly #tally = (): number => 1;
-}`,
-    },
-    {
-      name: 'directive: private arrow function fields are allowed',
-      code: `import { Directive } from '@angular/core';
-@Directive({ name: 'x' })
-export class Highlight {
-  private readonly tally = (): number => 1;
-}`,
-    },
-    {
-      name: 'pipe: private arrow function fields are allowed',
-      code: `import { Pipe } from '@angular/core';
-@Pipe({ name: 'x' })
-export class DoublePipe {
-  private readonly tally = (): number => 1;
-}`,
-    },
-    {
-      name: 'protected methods are allowed',
-      code: `import { Component } from '@angular/core';
-@Component({ template: '' })
-export class Panel {
-  protected close(): void {}
-}`,
-    },
     {
       name: 'public methods are allowed',
       code: `import { Component } from '@angular/core';
@@ -70,25 +20,7 @@ export class Panel {
 }`,
     },
     {
-      name: 'constructor is not a method (private constructor too)',
-      code: `import { Component } from '@angular/core';
-@Component({ template: '' })
-export class Panel {
-  private constructor() {}
-}`,
-    },
-    {
-      name: 'private fields holding non-function values are allowed',
-      code: `import { Component } from '@angular/core';
-@Component({ template: '' })
-export class Panel {
-  private readonly label = 'a';
-  #count = 0;
-  private readonly tick = signal(0);
-}`,
-    },
-    {
-      name: 'private methods in a class without a decorator are allowed',
+      name: 'hidden members in a class without a decorator are allowed',
       code: `class Plain {
   private tally(): number {
     return 1;
@@ -96,7 +28,7 @@ export class Panel {
 }`,
     },
     {
-      name: 'private methods in a class with another decorator are allowed',
+      name: 'hidden members in a class with another decorator are allowed',
       code: `import { Injectable } from '@angular/core';
 @Injectable()
 export class Store {
@@ -186,14 +118,6 @@ export const Panel = @Component({ template: '' }) class {
 };`,
     },
     {
-      name: 'directive: protected methods are allowed',
-      code: `import { Directive } from '@angular/core';
-@Directive({ name: 'x' })
-export class Highlight {
-  protected close(): void {}
-}`,
-    },
-    {
       name: "directive: a Directive imported from another module is not Angular's",
       code: `import { Directive } from './my-framework';
 @Directive({ name: 'x' })
@@ -201,14 +125,6 @@ export class Highlight {
   private tally(): number {
     return 1;
   }
-}`,
-    },
-    {
-      name: 'pipe: protected methods are allowed',
-      code: `import { Pipe } from '@angular/core';
-@Pipe({ name: 'x' })
-export class DoublePipe {
-  protected close(): void {}
 }`,
     },
     {
@@ -276,8 +192,228 @@ export class Highlight {
 }`,
       options: [{ allowComponent: true, allowDirective: true }],
     },
+  
+    {
+      name: 'public members are allowed',
+      code: `import { Component } from '@angular/core';
+@Component({ template: '' })
+export class Panel {
+  readonly label = 'a';
+  count = 0;
+  static total = 0;
+  readonly tick = signal(0);
+  readonly toggle = (): void => {};
+  close(): void {}
+  get size(): number {
+    return 1;
+  }
+  accessor depth = 0;
+  constructor(readonly service: Service) {}
+}`,
+    },
+    {
+      name: 'explicit public is allowed',
+      code: `import { Component } from '@angular/core';
+@Component({ template: '' })
+export class Panel {
+  public label = 'a';
+  public close(): void {}
+  public constructor(public readonly service: Service) {}
+}`,
+    },
+    {
+      name: 'a plain constructor parameter and a readonly parameter property are allowed',
+      code: `import { Directive } from '@angular/core';
+@Directive({ selector: '[x]' })
+export class Highlight {
+  constructor(service: Service, readonly other: Other) {}
+}`,
+    },
+    {
+      name: 'hidden members in a class implementing a decorator-less service are allowed',
+      code: `class Service {
+  private readonly label = 'a';
+  constructor(private readonly dep: Dep) {}
+}`,
+    },
   ],
   invalid: [
+    {
+      name: 'private fields are reported',
+      code: `import { Component } from '@angular/core';
+@Component({ template: '' })
+export class Panel {
+  private readonly label = 'a';
+}`,
+      errors: [{ messageId: 'hiddenMember', data: { kind: 'component', modifier: 'private' } }],
+    },
+    {
+      name: 'protected fields are reported',
+      code: `import { Component } from '@angular/core';
+@Component({ template: '' })
+export class Panel {
+  protected count = 0;
+}`,
+      errors: [{ messageId: 'hiddenMember', data: { kind: 'component', modifier: 'protected' } }],
+    },
+    {
+      name: '#private fields are reported',
+      code: `import { Component } from '@angular/core';
+@Component({ template: '' })
+export class Panel {
+  #count = 0;
+}`,
+      errors: [{ messageId: 'hiddenMember', data: { kind: 'component', modifier: '#private' } }],
+    },
+    {
+      name: 'private function-valued fields are reported',
+      code: `import { Component } from '@angular/core';
+@Component({ template: '' })
+export class Panel {
+  private readonly tally = (): number => 1;
+  private readonly other = function (): number {
+    return 1;
+  };
+}`,
+      errors: [
+        { messageId: 'hiddenMember', line: 4, data: { kind: 'component', modifier: 'private' } },
+        { messageId: 'hiddenMember', line: 5, data: { kind: 'component', modifier: 'private' } },
+      ],
+    },
+    {
+      name: '#private function-valued fields are reported',
+      code: `import { Component } from '@angular/core';
+@Component({ template: '' })
+export class Panel {
+  readonly #tally = (): number => 1;
+}`,
+      errors: [{ messageId: 'hiddenMember', data: { kind: 'component', modifier: '#private' } }],
+    },
+    {
+      name: 'protected methods are reported',
+      code: `import { Component } from '@angular/core';
+@Component({ template: '' })
+export class Panel {
+  protected close(): void {}
+}`,
+      errors: [{ messageId: 'hiddenMember', data: { kind: 'component', modifier: 'protected' } }],
+    },
+    {
+      name: 'private and protected accessors are reported',
+      code: `import { Component } from '@angular/core';
+@Component({ template: '' })
+export class Panel {
+  protected get total(): number {
+    return 1;
+  }
+  private set total(value: number) {}
+}`,
+      errors: [
+        { messageId: 'hiddenMember', line: 4, data: { kind: 'component', modifier: 'protected' } },
+        { messageId: 'hiddenMember', line: 7, data: { kind: 'component', modifier: 'private' } },
+      ],
+    },
+    {
+      name: '#private accessors are reported',
+      code: `import { Component } from '@angular/core';
+@Component({ template: '' })
+export class Panel {
+  get #total(): number {
+    return 1;
+  }
+}`,
+      errors: [{ messageId: 'hiddenMember', data: { kind: 'component', modifier: '#private' } }],
+    },
+    {
+      name: 'auto-accessor fields are reported',
+      code: `import { Component } from '@angular/core';
+@Component({ template: '' })
+export class Panel {
+  private accessor a = 0;
+  protected accessor b = 0;
+  accessor #c = 0;
+  accessor d = 0;
+}`,
+      errors: [
+        { messageId: 'hiddenMember', line: 4, data: { kind: 'component', modifier: 'private' } },
+        { messageId: 'hiddenMember', line: 5, data: { kind: 'component', modifier: 'protected' } },
+        { messageId: 'hiddenMember', line: 6, data: { kind: 'component', modifier: '#private' } },
+      ],
+    },
+    {
+      name: 'static members are reported',
+      code: `import { Component } from '@angular/core';
+@Component({ template: '' })
+export class Panel {
+  private static count = 0;
+  protected static tally(): number {
+    return 1;
+  }
+  static #secret = 1;
+  static open = 1;
+}`,
+      errors: [
+        { messageId: 'hiddenMember', line: 4, data: { kind: 'component', modifier: 'private' } },
+        { messageId: 'hiddenMember', line: 5, data: { kind: 'component', modifier: 'protected' } },
+        { messageId: 'hiddenMember', line: 8, data: { kind: 'component', modifier: '#private' } },
+      ],
+    },
+    {
+      name: 'private and protected constructors are reported',
+      code: `import { Component } from '@angular/core';
+@Component({ template: '' })
+export class Panel {
+  private constructor() {}
+}`,
+      errors: [{ messageId: 'hiddenMember', data: { kind: 'component', modifier: 'private' } }],
+    },
+    {
+      name: 'protected constructors are reported',
+      code: `import { Directive } from '@angular/core';
+@Directive({ selector: '[x]' })
+export class Highlight {
+  protected constructor() {}
+}`,
+      errors: [{ messageId: 'hiddenMember', data: { kind: 'directive', modifier: 'protected' } }],
+    },
+    {
+      name: 'constructor parameter properties are reported on the parameter',
+      code: `import { Component } from '@angular/core';
+@Component({ template: '' })
+export class Panel {
+  constructor(
+    private readonly a: A,
+    protected b: B,
+    readonly c: C,
+    d: D,
+  ) {}
+}`,
+      errors: [
+        { messageId: 'hiddenMember', line: 5, column: 5, data: { kind: 'component', modifier: 'private' } },
+        { messageId: 'hiddenMember', line: 6, column: 5, data: { kind: 'component', modifier: 'protected' } },
+      ],
+    },
+    {
+      name: 'a hidden constructor with hidden parameter properties reports both',
+      code: `import { Pipe } from '@angular/core';
+@Pipe({ name: 'x' })
+export class DoublePipe {
+  private constructor(private readonly a: A) {}
+}`,
+      errors: [
+        { messageId: 'hiddenMember', column: 3, data: { kind: 'pipe', modifier: 'private' } },
+        { messageId: 'hiddenMember', column: 23, data: { kind: 'pipe', modifier: 'private' } },
+      ],
+    },
+    {
+      name: 'a decorated member is reported once',
+      code: `import { Component, Input } from '@angular/core';
+@Component({ template: '' })
+export class Panel {
+  @Input() private label = '';
+}`,
+      errors: [{ messageId: 'hiddenMember', data: { kind: 'component', modifier: 'private' } }],
+    },
     {
       name: 'private methods are reported',
       code: `import { Component } from '@angular/core';
@@ -287,7 +423,7 @@ export class Panel {
     return 1;
   }
 }`,
-      errors: [{ messageId: 'privateMethod' }],
+      errors: [{ messageId: 'hiddenMember' }],
     },
     {
       name: '#private methods are reported',
@@ -298,7 +434,7 @@ export class Panel {
     return 1;
   }
 }`,
-      errors: [{ messageId: 'privateMethod' }],
+      errors: [{ messageId: 'hiddenMember' }],
     },
     {
       name: 'private accessors are reported',
@@ -309,7 +445,7 @@ export class Panel {
     return 1;
   }
 }`,
-      errors: [{ messageId: 'privateMethod' }],
+      errors: [{ messageId: 'hiddenMember' }],
     },
     {
       name: 'an aliased import is followed',
@@ -320,7 +456,7 @@ export class Panel {
     return 1;
   }
 }`,
-      errors: [{ messageId: 'privateMethod' }],
+      errors: [{ messageId: 'hiddenMember' }],
     },
     {
       name: 'a namespace import is followed',
@@ -331,7 +467,7 @@ export class Panel {
     return 1;
   }
 }`,
-      errors: [{ messageId: 'privateMethod' }],
+      errors: [{ messageId: 'hiddenMember' }],
     },
     {
       name: 'the decorator is found among several',
@@ -344,18 +480,23 @@ export class Panel {
     return 1;
   }
 }`,
-      errors: [{ messageId: 'privateMethod' }],
+      errors: [{ messageId: 'hiddenMember' }],
     },
     {
-      name: 'only the private method is reported, not the private function field',
+      name: 'every hidden member is reported, public ones are not',
       code: `import { Component } from '@angular/core';
 @Component({ template: '' })
 export class Panel {
   private a(): void {}
   protected b(): void {}
-  private c = () => {};
+  c(): void {}
+  private d = () => {};
 }`,
-      errors: [{ messageId: 'privateMethod', line: 4 }],
+      errors: [
+        { messageId: 'hiddenMember', line: 4, data: { kind: 'component', modifier: 'private' } },
+        { messageId: 'hiddenMember', line: 5, data: { kind: 'component', modifier: 'protected' } },
+        { messageId: 'hiddenMember', line: 7, data: { kind: 'component', modifier: 'private' } },
+      ],
     },
     {
       name: 'directive: private methods are reported',
@@ -366,7 +507,7 @@ export class Highlight {
     return 1;
   }
 }`,
-      errors: [{ messageId: 'privateMethod' }],
+      errors: [{ messageId: 'hiddenMember' }],
     },
     {
       name: 'directive: an aliased import is followed',
@@ -377,7 +518,7 @@ export class Highlight {
     return 1;
   }
 }`,
-      errors: [{ messageId: 'privateMethod' }],
+      errors: [{ messageId: 'hiddenMember' }],
     },
     {
       name: 'pipe: private methods are reported',
@@ -388,7 +529,7 @@ export class DoublePipe {
     return 1;
   }
 }`,
-      errors: [{ messageId: 'privateMethod' }],
+      errors: [{ messageId: 'hiddenMember' }],
     },
     {
       name: 'pipe: an aliased import is followed',
@@ -399,7 +540,7 @@ export class DoublePipe {
     return 1;
   }
 }`,
-      errors: [{ messageId: 'privateMethod' }],
+      errors: [{ messageId: 'hiddenMember' }],
     },
     {
       name: 'without options a component is checked',
@@ -410,7 +551,7 @@ export class Panel {
     return 1;
   }
 }`,
-      errors: [{ messageId: 'privateMethod', data: { kind: 'component' } }],
+      errors: [{ messageId: 'hiddenMember', data: { kind: 'component', modifier: 'private' } }],
     },
     {
       name: 'without options a directive is checked',
@@ -421,7 +562,7 @@ export class Highlight {
     return 1;
   }
 }`,
-      errors: [{ messageId: 'privateMethod', data: { kind: 'directive' } }],
+      errors: [{ messageId: 'hiddenMember', data: { kind: 'directive', modifier: 'private' } }],
     },
     {
       name: 'without options a pipe is checked',
@@ -432,7 +573,7 @@ export class DoublePipe {
     return 1;
   }
 }`,
-      errors: [{ messageId: 'privateMethod', data: { kind: 'pipe' } }],
+      errors: [{ messageId: 'hiddenMember', data: { kind: 'pipe', modifier: 'private' } }],
     },
     {
       name: 'with { allowPipe: true } a component is checked',
@@ -444,7 +585,7 @@ export class Panel {
   }
 }`,
       options: [{ allowPipe: true }],
-      errors: [{ messageId: 'privateMethod', data: { kind: 'component' } }],
+      errors: [{ messageId: 'hiddenMember', data: { kind: 'component', modifier: 'private' } }],
     },
     {
       name: 'with { allowPipe: true } a directive is checked',
@@ -456,7 +597,7 @@ export class Highlight {
   }
 }`,
       options: [{ allowPipe: true }],
-      errors: [{ messageId: 'privateMethod', data: { kind: 'directive' } }],
+      errors: [{ messageId: 'hiddenMember', data: { kind: 'directive', modifier: 'private' } }],
     },
     {
       name: 'with { allowComponent: true, allowDirective: true } a pipe is checked',
@@ -468,7 +609,7 @@ export class DoublePipe {
   }
 }`,
       options: [{ allowComponent: true, allowDirective: true }],
-      errors: [{ messageId: 'privateMethod', data: { kind: 'pipe' } }],
+      errors: [{ messageId: 'hiddenMember', data: { kind: 'pipe', modifier: 'private' } }],
     },
     {
       name: 'with { allowPipe: false } a component is checked',
@@ -480,7 +621,7 @@ export class Panel {
   }
 }`,
       options: [{ allowPipe: false }],
-      errors: [{ messageId: 'privateMethod', data: { kind: 'component' } }],
+      errors: [{ messageId: 'hiddenMember', data: { kind: 'component', modifier: 'private' } }],
     },
     {
       name: 'with { allowPipe: false } a directive is checked',
@@ -492,7 +633,7 @@ export class Highlight {
   }
 }`,
       options: [{ allowPipe: false }],
-      errors: [{ messageId: 'privateMethod', data: { kind: 'directive' } }],
+      errors: [{ messageId: 'hiddenMember', data: { kind: 'directive', modifier: 'private' } }],
     },
     {
       name: 'with { allowPipe: false } a pipe is checked',
@@ -504,7 +645,7 @@ export class DoublePipe {
   }
 }`,
       options: [{ allowPipe: false }],
-      errors: [{ messageId: 'privateMethod', data: { kind: 'pipe' } }],
+      errors: [{ messageId: 'hiddenMember', data: { kind: 'pipe', modifier: 'private' } }],
     },
     {
       name: 'with {} a component is checked',
@@ -516,7 +657,7 @@ export class Panel {
   }
 }`,
       options: [{}],
-      errors: [{ messageId: 'privateMethod', data: { kind: 'component' } }],
+      errors: [{ messageId: 'hiddenMember', data: { kind: 'component', modifier: 'private' } }],
     },
     {
       name: 'with {} a pipe is checked',
@@ -528,7 +669,7 @@ export class DoublePipe {
   }
 }`,
       options: [{}],
-      errors: [{ messageId: 'privateMethod', data: { kind: 'pipe' } }],
+      errors: [{ messageId: 'hiddenMember', data: { kind: 'pipe', modifier: 'private' } }],
     },
   ],
 });
@@ -538,7 +679,7 @@ describe('option schema', () => {
   function lintWith(option: unknown): void {
     new Linter().verify('', [
       {
-        plugins: { x: { rules: { rule: noDeclarablePrivateMethod as never } } },
+        plugins: { x: { rules: { rule: noDeclarableHiddenMember as never } } },
         rules: { 'x/rule': ['error', option] as never },
       },
     ]);

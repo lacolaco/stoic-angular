@@ -28,7 +28,7 @@ Both hooks are covered because neither should remain as an imperative fallback o
 
 The rule does not use type information. It reads the `import` declarations of the file.
 
-Decorators (`Component` and `Directive`) follow the same value-import forms as [`no-declarable-private-method`](no-declarable-private-method.md#how-the-decorators-are-recognized):
+Decorators (`Component` and `Directive`) follow the same value-import forms as [`no-declarable-hidden-member`](no-declarable-hidden-member.md#how-the-decorators-are-recognized):
 
 - `import { Component } from '@angular/core'` with `@Component({...})`
 - `import { Component as Alias } from '@angular/core'` with `@Alias({...})`
@@ -88,8 +88,8 @@ import { Component, computed, input, linkedSignal } from '@angular/core';
 @Component({ selector: 'app-user', template: '' })
 export class User {
   readonly firstName = input.required<string>();
-  protected readonly trimmedName = computed(() => this.firstName().trim());
-  protected readonly draftName = linkedSignal(() => this.firstName());
+  readonly trimmedName = computed(() => this.firstName().trim());
+  readonly draftName = linkedSignal(() => this.firstName());
 }
 ```
 
@@ -145,7 +145,7 @@ import { Component, input, OnChanges, SimpleChanges } from '@angular/core';
 @Component({ selector: 'app-price', template: '' })
 export class Price implements OnChanges {
   readonly amount = input.required<number>();
-  protected discounted = 0;
+  discounted = 0;
 
   ngOnChanges(_changes: SimpleChanges): void {
     this.discounted = this.amount() * 0.9;
@@ -160,7 +160,7 @@ import { Component, computed, input } from '@angular/core';
 @Component({ selector: 'app-price', template: '' })
 export class Price {
   readonly amount = input.required<number>();
-  protected readonly discounted = computed(() => this.amount() * 0.9);
+  readonly discounted = computed(() => this.amount() * 0.9);
 }
 ```
 
