@@ -33,7 +33,7 @@ export class Profile {
 
 @Directive({ selector: '[profile]' })
 export class ProfileDirective {
-  constructor(private readonly http: HttpClient) {}
+  constructor(readonly http: HttpClient) {}
 }
 ```
 

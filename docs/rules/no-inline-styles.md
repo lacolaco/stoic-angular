@@ -16,7 +16,7 @@ Moving styles into external CSS files keeps CSS tooling, syntax highlighting, an
 
 ### How the decorator is recognized
 
-The rule does not use type information. It reads the `import` declarations of the file and follows the same forms as [`no-declarable-private-method`](no-declarable-private-method.md#how-the-decorators-are-recognized):
+The rule does not use type information. It reads the `import` declarations of the file and follows the same forms as [`no-declarable-hidden-member`](no-declarable-hidden-member.md#how-the-decorators-are-recognized):
 
 - `import { Component } from '@angular/core'` with `@Component({...})`
 - `import { Component as Alias } from '@angular/core'` with `@Alias({...})`

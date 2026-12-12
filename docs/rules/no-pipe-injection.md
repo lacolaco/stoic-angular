@@ -34,10 +34,10 @@ import { DatePipe, JsonPipe } from '@angular/common';
 
 @Component({ selector: 'app-report', template: '{{ label }}', providers: [DatePipe] })
 export class Report {
-  private readonly date = inject(DatePipe);
+  readonly date = inject(DatePipe);
   readonly label = this.date.transform(new Date(), 'medium');
 
-  constructor(private readonly json: JsonPipe) {}
+  constructor(readonly json: JsonPipe) {}
 }
 ```
 

@@ -12,13 +12,13 @@ The rule checks class declarations decorated with `@Component({...})`, `@Directi
 
 The report is placed on the accessor, and its message names the kind (component, directive or pipe). Methods, fields and the constructor are not reported, and neither is a method whose name looks like an accessor, such as `getValue()`.
 
-A `private` or `#private` accessor is also reported by [`no-declarable-private-method`](no-declarable-private-method.md), so a file that enables both rules gets two reports for it.
+A `private`, `protected` or `#private` accessor is also reported by [`no-declarable-hidden-member`](no-declarable-hidden-member.md), so a file that enables both rules gets two reports for it.
 
 Class expressions are not checked.
 
 ### How the decorators are recognized
 
-The rule does not use type information. It reads the `import` declarations of the file and follows the same forms as [`no-declarable-private-method`](no-declarable-private-method.md#how-the-decorators-are-recognized):
+The rule does not use type information. It reads the `import` declarations of the file and follows the same forms as [`no-declarable-hidden-member`](no-declarable-hidden-member.md#how-the-decorators-are-recognized):
 
 - `import { Component } from '@angular/core'` with `@Component({...})`
 - `import { Component as Alias } from '@angular/core'` with `@Alias({...})`
@@ -104,7 +104,7 @@ import { Component, computed, input } from '@angular/core';
 @Component({ selector: 'app-cart', template: '' })
 export class Cart {
   readonly prices = input.required<number[]>();
-  protected readonly total = computed(() => this.prices().reduce((a, b) => a + b, 0));
+  readonly total = computed(() => this.prices().reduce((a, b) => a + b, 0));
 }
 ```
 
@@ -113,7 +113,7 @@ import { Component } from '@angular/core';
 
 @Component({ selector: 'app-cart', template: '' })
 export class Cart {
-  protected getTotal(): number {
+  getTotal(): number {
     return 1;
   }
 }
@@ -161,7 +161,7 @@ import { Component, Input } from '@angular/core';
 
 @Component({ selector: 'app-cart', template: '' })
 export class Cart {
-  private _prices: number[] = [];
+  _prices: number[] = [];
 
   @Input() set prices(value: number[]) {
     this._prices = value;
@@ -180,7 +180,7 @@ import { Component, computed, input } from '@angular/core';
 @Component({ selector: 'app-cart', template: '' })
 export class Cart {
   readonly prices = input.required<number[]>();
-  protected readonly total = computed(() => this.prices().reduce((a, b) => a + b, 0));
+  readonly total = computed(() => this.prices().reduce((a, b) => a + b, 0));
 }
 ```
 

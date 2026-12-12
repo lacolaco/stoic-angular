@@ -41,6 +41,6 @@ import { Component, computed, input } from '@angular/core';
 @Component({ selector: 'app-total', template: '{{ doubled() }}' })
 export class Total {
   readonly count = input.required<number>();
-  protected readonly doubled = computed(() => this.count() * 2);
+  readonly doubled = computed(() => this.count() * 2);
 }
 ```
