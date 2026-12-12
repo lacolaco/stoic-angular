@@ -183,6 +183,7 @@ export default defineConfig(
   }
   ```
 
+- In a CommonJS config, such as the one `ng add angular-eslint` generates, load the plugin with `const css = require('@eslint/css').default;`. `require('@eslint/css')` returns the module namespace, and ESLint stops with `Key "language": Could not find "css" in plugin "css".`
 - You can add `css.configs.recommended` or other `css/<name>` rules to the block.
 - ESLint rejects a CSS rule enabled for a file that is not parsed as `css/css` (`The following rules do not support the language "js/js"`), so keep `cssDefaults()` out of the `**/*.ts` and `**/*.html` blocks.
 - Pass `false` for a rule to leave it out, for example `stoicAngular.cssDefaults({ 'no-hardcoded-color': false, 'css/no-important': false })`, or the first option of a rule to override its defaults, for example `stoicAngular.cssDefaults({ 'css/use-layers': { layerNamePattern: '^app-' } })`.
