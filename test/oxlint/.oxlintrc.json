@@ -21,6 +21,7 @@
     "stoic-angular/no-legacy-http": "error",
     "stoic-angular/no-pipe-injection": "error",
     "stoic-angular/no-switch": "error",
-    "stoic-angular/no-template-url": "error"
+    "stoic-angular/no-template-url": "error",
+    "stoic-angular/readonly-framework-field": "error"
   }
 }

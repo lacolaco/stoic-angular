@@ -26,6 +26,7 @@ Verified with oxlint 1.86.0 (JS plugins, alpha) on Node.js 22. The built plugin 
 | `no-pipe-injection` | yes | `CallExpression`, `Decorator > CallExpression` and `MethodDefinition[kind="constructor"]` selectors, `Property` nodes, `sourceCode.getScope` with import bindings |
 | `no-switch` | yes | `SwitchStatement` and `SwitchCase` nodes |
 | `no-template-url` | yes | `context.filename`, `context.sourceCode.ast` import declarations, `context.sourceCode.lines`, `node:fs`, `--fix` |
+| `readonly-framework-field` | yes | `PropertyDefinition` nodes, `sourceCode.getScope` with import bindings (named and namespace) |
 
 Other findings:
 

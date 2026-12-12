@@ -218,6 +218,15 @@ describe('oxlint jsPlugins compatibility', () => {
     expect(reports).toHaveLength(1);
   });
 
+  it('reports readonly-framework-field for named, member and namespace callees, but not readonly fields', () => {
+    const reports = diagnostics.filter(
+      (d) =>
+        d.code === 'stoic-angular(readonly-framework-field)' &&
+        d.filename.startsWith('fixtures/readonly-framework-field/'),
+    );
+    expect(reports).toHaveLength(3);
+  });
+
   describe('--fix', () => {
     let work = '';
 
