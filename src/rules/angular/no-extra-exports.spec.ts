@@ -103,6 +103,82 @@ export class Panel {}
 export const a = 1;`,
     },
     {
+      name: 'exported type alias',
+      code: `${head}
+export class Panel {}
+export type Label = string;`,
+    },
+    {
+      name: 'exported interface',
+      code: `${head}
+export class Panel {}
+export interface Shape { a: number }`,
+    },
+    {
+      name: 'type-only export list',
+      code: `${head}
+export class Panel {}
+type Label = string;
+export type { Label };`,
+    },
+    {
+      name: 'type-only export of the decorated class itself',
+      code: `${head}
+export class Panel {}
+export type { Panel as PanelType };`,
+    },
+    {
+      name: 'inline type specifier',
+      code: `${head}
+export class Panel {}
+type Label = string;
+export { type Label };`,
+    },
+    {
+      name: 'export list naming a local type alias or interface without the type keyword',
+      code: `${head}
+export class Panel {}
+type Label = string;
+interface Shape { a: number }
+export { Label, Shape };`,
+    },
+    {
+      name: 'export list naming a type-only import',
+      code: `import { Component } from '@angular/core';
+import type { Label } from './label';
+import { type Shape } from './shape';
+@Component({ template: '' })
+export class Panel {}
+export { Label, Shape };`,
+    },
+    {
+      name: 'type-only re-export with a source',
+      code: `${head}
+export class Panel {}
+export type { Label } from './label';
+export { type Shape } from './shape';`,
+    },
+    {
+      name: 'type-only export all',
+      code: `${head}
+export class Panel {}
+export type * from './types';
+export type * as types from './types';`,
+    },
+    {
+      name: 'default export of an interface',
+      code: `${head}
+export class Panel {}
+export default interface Shape { a: number }`,
+    },
+    {
+      name: 'default export of a local interface by name',
+      code: `${head}
+export class Panel {}
+interface Shape { a: number }
+export default Shape;`,
+    },
+    {
       name: 'an empty export is not reported',
       code: `${head}
 export class Panel {}
@@ -145,35 +221,6 @@ export enum Kind { A }`,
       errors: [{ messageId: 'extraExport', line: 4 }],
     },
     {
-      name: 'exported type alias',
-      code: `${head}
-export class Panel {}
-export type Label = string;`,
-      errors: [{ messageId: 'extraExport', line: 4 }],
-    },
-    {
-      name: 'exported interface',
-      code: `${head}
-export class Panel {}
-export interface Shape { a: number }`,
-      errors: [{ messageId: 'extraExport', line: 4 }],
-    },
-    {
-      name: 'type-only export list',
-      code: `${head}
-export class Panel {}
-type Label = string;
-export type { Label };`,
-      errors: [{ messageId: 'extraExport', line: 5, column: 15 }],
-    },
-    {
-      name: 'type-only export of the decorated class itself is extra',
-      code: `${head}
-export class Panel {}
-export type { Panel as PanelType };`,
-      errors: [{ messageId: 'extraExport', line: 4 }],
-    },
-    {
       name: 'other names of an export list are reported at the specifier',
       code: `${head}
 class Panel {}
@@ -192,6 +239,40 @@ class Panel {}
 export const a = 1;
 export { Panel };`,
       errors: [{ messageId: 'extraExport', line: 4, column: 1 }],
+    },
+    {
+      name: 'value names mixed with type names in an export list are reported',
+      code: `${head}
+export class Panel {}
+type Label = string;
+const size = 1;
+export { type Label, size };`,
+      errors: [{ messageId: 'extraExport', line: 6, column: 22 }],
+    },
+    {
+      name: 'a name declared both as a type and as a value is reported',
+      code: `${head}
+export class Panel {}
+type Size = number;
+const Size = 1;
+export { Size };`,
+      errors: [{ messageId: 'extraExport', line: 6 }],
+    },
+    {
+      name: 'an export list naming an imported value is reported',
+      code: `import { Component } from '@angular/core';
+import { Label } from './label';
+@Component({ template: '' })
+export class Panel {}
+export { Label };`,
+      errors: [{ messageId: 'extraExport', line: 5 }],
+    },
+    {
+      name: 'a re-export without the type keyword is reported',
+      code: `${head}
+export class Panel {}
+export { Label } from './label';`,
+      errors: [{ messageId: 'extraExport', line: 4 }],
     },
     {
       name: 're-export with a source',

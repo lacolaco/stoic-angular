@@ -1,21 +1,29 @@
 # stoic-angular/no-extra-exports
 
-📝 Requires a file that exports a class decorated with an Angular decorator to export nothing else.
+📝 Requires a file that exports a class decorated with an Angular decorator to export nothing else but types.
 
 <!-- end auto-generated rule header -->
 
-A file that exports an Angular class should export nothing else. Put the class in a file of its own, and put every other thing you publish, such as a type, a constant or a helper function, in its own file as well.
+A file that exports an Angular class should export nothing else but types. Put the class in a file of its own, and put every other value you publish, such as a constant, a helper function or another class, in its own file as well. Types that describe the class, such as the shape of an input, may stay next to it.
 
 ## Rule details
 
-The rule applies to a file that exports a class decorated with `@Component({...})`, `@Directive({...})`, `@Pipe({...})`, `@Injectable({...})`, `@NgModule({...})` or `@Service({...})` from `@angular/core`. In such a file it keeps the first decorated class that is exported, in the order of the exports, and reports every other export:
+The rule applies to a file that exports a class decorated with `@Component({...})`, `@Directive({...})`, `@Pipe({...})`, `@Injectable({...})`, `@NgModule({...})` or `@Service({...})` from `@angular/core`. In such a file it keeps the first decorated class that is exported, in the order of the exports, and reports every other export that is not a type export:
 
 - Exported values, functions, classes and enums
-- Exported types: `export type`, `export interface` and `export type { T }`
-- The other names of an export list such as `export { a, b }`
-- Re-exports: `export { x } from '...'`, `export * from '...'` and `export * as ns from '...'`
+- The other value names of an export list such as `export { a, b }`
+- Re-exports without the `type` keyword: `export { x } from '...'`, `export * from '...'` and `export * as ns from '...'`
 - Another `export default`
 - A second exported decorated class, and a second export of the kept class (for example `export { Panel as Widget }` after `export class Panel`)
+
+These type exports are allowed:
+
+- `export type T = ...`, `export interface T {}` and `export default interface T {}`
+- `export type { T }`, `export { type T }` and the same forms with `from '...'`
+- `export type * from '...'` and `export type * as ns from '...'`
+- `export { T }` and `export default T` when every declaration of `T` in the file is a type alias, an interface or a type-only import (`import type { T }` or `import { type T }`)
+
+A name that is declared both as a type and as a value, or a re-export without the `type` keyword, is not counted as a type export, because the rule cannot tell from the file alone that it carries no value.
 
 The kept class can be exported in any of these forms: `export class X`, `export default class X`, `class X {}` with `export { X }` or `export default X`, and `export { X as Y }`.
 
@@ -42,7 +50,7 @@ Examples of incorrect code for this rule:
 ```ts
 import { Component } from '@angular/core';
 
-export type PanelMode = 'compact' | 'wide';
+export const DEFAULT_MODE = 'compact';
 
 @Component({ selector: 'app-panel', template: '' })
 export class Panel {}
@@ -96,6 +104,17 @@ export { Panel };
 ```
 
 ```ts
+import { Component, input } from '@angular/core';
+
+export type PanelMode = 'compact' | 'wide';
+
+@Component({ selector: 'app-panel', template: '' })
+export class Panel {
+  readonly mode = input<PanelMode>('compact');
+}
+```
+
+```ts
 export type PanelMode = 'compact' | 'wide';
 
 export function totalOf(values: number[]): number {
@@ -105,7 +124,7 @@ export function totalOf(values: number[]): number {
 
 ## Why
 
-When a file holds one Angular class and exports only that class, the role of the file and the target of an `import` are unambiguous. The types and helper functions that other files use are published from files of their own.
+When a file holds one Angular class and exports no other value, the role of the file and the target of an `import` are unambiguous. The constants, helper functions and classes that other files use are published from files of their own. Types are allowed because they leave no code in the output and often describe the class itself, such as the type of an input.
 
 ## Instead of extra exports
 
@@ -115,7 +134,7 @@ Move each extra export to its own file and import it where it is used.
 // Before: panel.ts
 import { Component } from '@angular/core';
 
-export type PanelMode = 'compact' | 'wide';
+export const DEFAULT_MODE = 'compact';
 
 @Component({ selector: 'app-panel', template: '' })
 export class Panel {}
@@ -123,7 +142,7 @@ export class Panel {}
 
 ```ts
 // After: panel-mode.ts
-export type PanelMode = 'compact' | 'wide';
+export const DEFAULT_MODE = 'compact';
 ```
 
 ```ts

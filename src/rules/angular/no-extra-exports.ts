@@ -1,15 +1,17 @@
-import { type TSESTree } from '@typescript-eslint/utils';
+import { ASTUtils, type TSESLint, type TSESTree } from '@typescript-eslint/utils';
 import { isAngularCoreDecorator } from '../../support/angular-imports.js';
 import { createRule } from '../../support/create-rule.js';
 
 type MessageIds = 'extraExport';
 type Options = [];
 type Statement = TSESTree.ProgramStatement;
+type Context = TSESLint.RuleContext<MessageIds, Options>;
 
-/** One exported thing: where to report it, and the decorated class it exports, if it is one */
+/** One exported thing: where to report it, the decorated class it exports, if it is one, and whether it exports only a type */
 interface Entry {
   node: TSESTree.Node;
   decorated: string | undefined;
+  typeOnly: boolean;
 }
 
 const DECORATORS = ['Component', 'Directive', 'Pipe', 'Injectable', 'NgModule', 'Service'];
@@ -38,62 +40,107 @@ function decoratedNames(program: TSESTree.Program): Set<string> {
   return new Set(names);
 }
 
+function isTypeDeclaration(node: TSESTree.Node | null): boolean {
+  return node?.type === 'TSTypeAliasDeclaration' || node?.type === 'TSInterfaceDeclaration';
+}
+
+/** Whether every declaration of the local name is a type alias, an interface or a type-only import */
+function namesOnlyType(context: Context, identifier: TSESTree.Identifier): boolean {
+  const variable = ASTUtils.findVariable(context.sourceCode.getScope(identifier), identifier.name);
+  return (
+    variable !== null &&
+    variable.defs.length > 0 &&
+    variable.defs.every((def) => {
+      if (def.type === 'Type') {
+        return true;
+      }
+      if (def.type !== 'ImportBinding') {
+        return false;
+      }
+      const { node } = def;
+      const declaration = node.parent;
+      return (
+        (node.type === 'ImportSpecifier' && node.importKind === 'type') ||
+        (declaration?.type === 'ImportDeclaration' && declaration.importKind === 'type')
+      );
+    })
+  );
+}
+
 function specifierEntry(
+  context: Context,
   specifier: TSESTree.ExportSpecifier,
   decorated: Set<string>,
   isLocal: boolean,
 ): Entry {
   const { local } = specifier;
-  const name = local.type === 'Identifier' ? local.name : undefined;
-  const isClass = isLocal && specifier.exportKind !== 'type' && name !== undefined;
-  return { node: specifier, decorated: isClass && decorated.has(name) ? name : undefined };
+  const identifier = local.type === 'Identifier' ? local : undefined;
+  const typeOnly =
+    specifier.exportKind === 'type' || (isLocal && identifier !== undefined && namesOnlyType(context, identifier));
+  const isClass = isLocal && !typeOnly && identifier !== undefined && decorated.has(identifier.name);
+  return { node: specifier, decorated: isClass ? identifier.name : undefined, typeOnly };
 }
 
-function namedEntries(node: TSESTree.ExportNamedDeclaration, decorated: Set<string>): Entry[] {
+function namedEntries(context: Context, node: TSESTree.ExportNamedDeclaration, decorated: Set<string>): Entry[] {
   const { declaration, specifiers, source, exportKind } = node;
   if (declaration) {
     const name = declaration.type === 'ClassDeclaration' ? declaration.id?.name : undefined;
-    return [{ node, decorated: name !== undefined && decorated.has(name) ? name : undefined }];
+    return [
+      {
+        node,
+        decorated: name !== undefined && decorated.has(name) ? name : undefined,
+        typeOnly: isTypeDeclaration(declaration),
+      },
+    ];
   }
-  const isLocal = source === null && exportKind !== 'type';
-  return specifiers.map((specifier) => specifierEntry(specifier, decorated, isLocal));
+  if (exportKind === 'type') {
+    return specifiers.map((specifier) => ({ node: specifier, decorated: undefined, typeOnly: true }));
+  }
+  return specifiers.map((specifier) => specifierEntry(context, specifier, decorated, source === null));
 }
 
 function defaultEntry(
+  context: Context,
   program: TSESTree.Program,
   node: TSESTree.ExportDefaultDeclaration,
   decorated: Set<string>,
 ): Entry {
   const { declaration } = node;
   if (declaration.type === 'ClassDeclaration') {
-    return { node, decorated: isDecorated(program, declaration) ? (declaration.id?.name ?? 'default') : undefined };
+    const name = isDecorated(program, declaration) ? (declaration.id?.name ?? 'default') : undefined;
+    return { node, decorated: name, typeOnly: false };
   }
-  const name = declaration.type === 'Identifier' ? declaration.name : undefined;
-  return { node, decorated: name !== undefined && decorated.has(name) ? name : undefined };
+  if (declaration.type === 'Identifier') {
+    const typeOnly = namesOnlyType(context, declaration);
+    return { node, decorated: !typeOnly && decorated.has(declaration.name) ? declaration.name : undefined, typeOnly };
+  }
+  return { node, decorated: undefined, typeOnly: isTypeDeclaration(declaration) };
 }
 
-function entriesOf(program: TSESTree.Program, statement: Statement, decorated: Set<string>): Entry[] {
+function entriesOf(context: Context, program: TSESTree.Program, statement: Statement, decorated: Set<string>): Entry[] {
   if (statement.type === 'ExportNamedDeclaration') {
-    return namedEntries(statement, decorated);
+    return namedEntries(context, statement, decorated);
   }
   if (statement.type === 'ExportDefaultDeclaration') {
-    return [defaultEntry(program, statement, decorated)];
+    return [defaultEntry(context, program, statement, decorated)];
   }
-  return statement.type === 'ExportAllDeclaration' ? [{ node: statement, decorated: undefined }] : [];
+  return statement.type === 'ExportAllDeclaration'
+    ? [{ node: statement, decorated: undefined, typeOnly: statement.exportKind === 'type' }]
+    : [];
 }
 
-/** Requires a file that exports an Angular class to export nothing else */
+/** Requires a file that exports an Angular class to export nothing else but types */
 export const noExtraExports = createRule<Options, MessageIds>({
   name: 'no-extra-exports',
   meta: {
     type: 'suggestion',
     docs: {
       description:
-        'Requires a file that exports a class decorated with an Angular decorator to export nothing else.',
+        'Requires a file that exports a class decorated with an Angular decorator to export nothing else but types.',
     },
     messages: {
       extraExport:
-        'This file exports the Angular class {{name}}, so it must export nothing else. Move this export to its own file',
+        'This file exports the Angular class {{name}}, so it must export nothing else but types. Move this export to its own file',
     },
     schema: [],
   },
@@ -102,7 +149,9 @@ export const noExtraExports = createRule<Options, MessageIds>({
     return {
       'Program:exit'(program) {
         const decorated = decoratedNames(program);
-        const entries = program.body.flatMap((statement) => entriesOf(program, statement, decorated));
+        const entries = program.body
+          .flatMap((statement) => entriesOf(context, program, statement, decorated))
+          .filter((entry) => !entry.typeOnly);
         const sole = entries.find((entry) => entry.decorated !== undefined);
         entries
           .filter((entry) => sole !== undefined && entry !== sole)
