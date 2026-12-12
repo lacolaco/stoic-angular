@@ -246,6 +246,11 @@ tester.run('no-hardcoded-color', noHardcodedColor, {
       ),
     },
     {
+      name: 'A math function built only from constants is a literal channel',
+      code: 'a { color: hsl(calc(pi * 2) var(--s) var(--l)); background: oklch(var(--l) var(--c) calc(E * 1deg)); }',
+      errors: errorsFor('hsl(calc(pi * 2) var(--s) var(--l))', 'oklch(var(--l) var(--c) calc(E * 1deg))'),
+    },
+    {
       name: 'Literal channels with a var() alpha',
       code: 'a { color: rgb(0 0 0 / var(--a)); }',
       errors: errorsFor('rgb(0 0 0 / var(--a))'),

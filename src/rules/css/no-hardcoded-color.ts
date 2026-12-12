@@ -111,18 +111,22 @@ function containsVar(node: CssNode): boolean {
   return childrenOf(node).some(containsVar);
 }
 
-function containsIdentifier(node: CssNode): boolean {
-  return node.type === 'Identifier' || childrenOf(node).some(containsIdentifier);
+/** The constants of math functions, which are literals although they are written as identifiers. */
+const MATH_CONSTANTS = new Set(['pi', 'e', 'infinity', '-infinity', 'nan']);
+
+function containsVariable(node: CssNode): boolean {
+  if (node.type === 'Identifier') return !MATH_CONSTANTS.has(node.name.toLowerCase());
+  return childrenOf(node).some(containsVariable);
 }
 
 /**
  * Whether a channel of a color function is a literal: a number, a percentage, a dimension, or a math function without
- * an identifier, such as `calc(10 + 5)`. The identifiers in a math function are var() names and the channel keywords of
- * the origin color, as in `calc(var(--h) + 10deg)` and `calc(r * 0.5)`.
+ * a variable, such as `calc(10 + 5)` or `calc(pi * 2)`. The variables in a math function are var() names and the channel
+ * keywords of the origin color, as in `calc(var(--h) + 10deg)` and `calc(r * 0.5)`.
  */
 function isLiteralChannel(node: CssNode): boolean {
   if (node.type === 'Number' || node.type === 'Percentage' || node.type === 'Dimension') return true;
-  return node.type === 'Function' && !containsIdentifier(node);
+  return node.type === 'Function' && !containsVariable(node);
 }
 
 function childrenOf(node: CssNode): readonly CssNode[] {
