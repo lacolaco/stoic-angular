@@ -415,11 +415,11 @@ describe('smoke test: cssDefaults in defineConfig extends', () => {
   it('reports hardcoded colors in .css files next to the TypeScript and template blocks', async () => {
     const eslint = createEslint([plugin.cssDefaults()]);
     const [result] = await eslint.lintText(
-      ':root {\n  --accent: #e40046;\n}\n.title {\n  color: red;\n  border: 1px solid var(--accent);\n  background: rgb(0 0 0 / 10%);\n}\n',
+      '@layer base {\n  :root {\n    --accent: #e40046;\n  }\n  .title {\n    color: red;\n    border: 1px solid var(--accent);\n    background: rgb(0 0 0 / 10%);\n  }\n}\n',
       { filePath: path.join(cwd, 'src/app/title.css') },
     );
     const reports = result.messages.filter((m) => m.ruleId === ruleId);
-    expect(reports.map((m) => m.line)).toEqual([5, 7]);
+    expect(reports.map((m) => m.line)).toEqual([6, 8]);
     expect(reports[0]?.severity).toBe(2);
     expect(result.messages.some((m) => m.fatal)).toBe(false);
     expect(result.messages.filter((m) => m.ruleId !== ruleId)).toEqual([]);
@@ -434,33 +434,94 @@ describe('smoke test: cssDefaults in defineConfig extends', () => {
     expect(html.messages.filter((m) => m.ruleId === 'stoic-angular/require-form-root')).toHaveLength(1);
   });
 
+  it('reports style rules outside a layer, unnamed layers, imports without layer() and !important', async () => {
+    const eslint = createEslint([plugin.cssDefaults()]);
+    const [result] = await eslint.lintText(
+      '@import url("theme.css");\n.title {\n  color: var(--text) !important;\n}\n@layer {\n  .card {\n    color: var(--text);\n  }\n}\n',
+      { filePath: path.join(cwd, 'src/app/title.css') },
+    );
+    expect(result.messages.some((m) => m.fatal)).toBe(false);
+    expect(result.messages.map((m) => [m.ruleId, m.line, m.severity])).toEqual([
+      ['css/use-layers', 1, 2],
+      ['css/use-layers', 2, 2],
+      ['css/no-important', 3, 2],
+      ['css/use-layers', 5, 2],
+    ]);
+  });
+
+  it('does not report a stylesheet whose rules are all in named layers', async () => {
+    const eslint = createEslint([plugin.cssDefaults()]);
+    const [result] = await eslint.lintText(
+      '@layer base, components;\n@import url("theme.css") layer(base);\n@layer base {\n  :root {\n    --text: #333;\n  }\n}\n@layer components {\n  :host {\n    display: block;\n  }\n  .title {\n    color: var(--text);\n  }\n}\n',
+      { filePath: path.join(cwd, 'src/app/title.css') },
+    );
+    expect(result.messages).toEqual([]);
+  });
+
+  it('applies the options of css/use-layers', async () => {
+    const eslint = createEslint([plugin.cssDefaults({ 'css/use-layers': { layerNamePattern: '^app-' } })]);
+    const [result] = await eslint.lintText('@layer base {\n  a {\n    color: var(--text);\n  }\n}\n', {
+      filePath: path.join(cwd, 'src/styles.css'),
+    });
+    expect(result.messages.map((m) => [m.ruleId, m.messageId])).toEqual([['css/use-layers', 'layerNameMismatch']]);
+  });
+
+  it('does not report css/use-layers or css/no-important when set to false', async () => {
+    const eslint = createEslint([plugin.cssDefaults({ 'css/use-layers': false, 'css/no-important': false })]);
+    const [result] = await eslint.lintText('a {\n  color: var(--text) !important;\n}\n', {
+      filePath: path.join(cwd, 'src/styles.css'),
+    });
+    expect(result.messages).toEqual([]);
+  });
+
   it('honors an eslint-disable-next-line comment with a reason', async () => {
     const eslint = createEslint([plugin.cssDefaults()]);
     const [result] = await eslint.lintText(
-      'a {\n  /* eslint-disable-next-line stoic-angular/no-hardcoded-color -- brand color from the logo guidelines */\n  color: #e40046;\n  background: #fff;\n}\n',
+      '@layer components {\n  a {\n    /* eslint-disable-next-line stoic-angular/no-hardcoded-color -- brand color from the logo guidelines */\n    color: #e40046;\n    background: #fff;\n  }\n}\n',
       { filePath: path.join(cwd, 'src/app/logo.css'), warnIgnored: false },
     );
     const reports = result.messages.filter((m) => m.ruleId === ruleId);
-    expect(reports.map((m) => m.line)).toEqual([4]);
+    expect(reports.map((m) => m.line)).toEqual([5]);
     expect(result.messages.filter((m) => m.ruleId !== ruleId)).toEqual([]);
   });
 
   it('does not report when no-hardcoded-color is set to false', async () => {
     const eslint = createEslint([plugin.cssDefaults({ 'no-hardcoded-color': false })]);
-    const [result] = await eslint.lintText('a { color: red; }\n', { filePath: path.join(cwd, 'src/styles.css') });
+    const [result] = await eslint.lintText('@layer base {\n  a {\n    color: red;\n  }\n}\n', {
+      filePath: path.join(cwd, 'src/styles.css'),
+    });
     expect(result.messages).toEqual([]);
   });
 
-  it('fails when the rule is enabled for a file that is not CSS', async () => {
+  it('fails with the missing plugin name when the block does not register @eslint/css as css', async () => {
+    const eslint = new ESLint({
+      cwd,
+      overrideConfigFile: true,
+      overrideConfig: defineConfig({
+        files: ['**/*.css'],
+        plugins: { eslintCss: css },
+        language: 'eslintCss/css',
+        extends: [plugin.cssDefaults()],
+      }),
+    });
+    await expect(eslint.lintText('a {}\n', { filePath: path.join(cwd, 'src/styles.css') })).rejects.toThrow(
+      'Key "css/use-layers": Could not find plugin "css" in configuration.',
+    );
+  });
+
+  it('fails when the rules are enabled for a file that is not CSS', async () => {
     const eslint = new ESLint({
       cwd,
       overrideConfigFile: true,
       overrideConfig: defineConfig({
         files: ['**/*.ts'],
+        plugins: { css },
         languageOptions: { parser: tsParser },
         extends: [plugin.cssDefaults()],
       }),
     });
-    await expect(eslint.lintFiles(['sample.ts'])).rejects.toThrow(/no-hardcoded-color/);
+    await expect(eslint.lintFiles(['sample.ts'])).rejects.toThrow(
+      /do not support the language "js\/js"[\s\S]*no-hardcoded-color[\s\S]*use-layers[\s\S]*no-important/,
+    );
   });
 });

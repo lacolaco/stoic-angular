@@ -32,6 +32,7 @@ Everything in this repository and everything published from it is written in Eng
 - `src/core-rules.ts`: the ESLint core rules that `configure` can enable (`coreRules`)
 - `src/angular-eslint-rules.ts`: the `@angular-eslint` rules that `configure` and `defaults` can enable (`angularEslintRules`)
 - `src/angular-eslint-template-rules.ts`: the `@angular-eslint/template` rules that `templateDefaults` enables (`angularEslintTemplateRules`)
+- `src/eslint-css-rules.ts`: the `@eslint/css` rules that `cssDefaults` enables (`eslintCssRules`) and their option types (`EslintCssRuleOptions`)
 - `src/support/configure.ts`: the types and the builder behind `configure`
 - `test/smoke/`: enables a rule in a flat config and lints a sample through the `ESLint` class
 - `test/oxlint/`: runs the built plugin under oxlint (see `docs/oxlint-compatibility.md`)
@@ -49,9 +50,9 @@ There are four functions on the plugin object (and named exports) that return fl
 - `configure(settings)` enables only the chosen rules.
 - `defaults(overrides?)` enables every rule in `tsRules`, every core rule in `coreRules`, and every `@angular-eslint` rule in `angularEslintRules` with its default options. `overrides` changes the options of a rule, or leaves it out with `false`.
 - `templateDefaults(overrides?)` enables every rule in `templateRules` and every `@angular-eslint/template` rule in `angularEslintTemplateRules` for template files (`**/*.html` and inline templates extracted by `processInlineTemplates`), because template rules require `@angular-eslint/template-parser` and cannot live in `configure()` or `defaults()`.
-- `cssDefaults(overrides?)` enables every rule in `cssRules` for stylesheets, because CSS rules require the `css/css` language of `@eslint/css` and cannot live in `configure()`, `defaults()` or `templateDefaults()`.
+- `cssDefaults(overrides?)` enables every rule in `cssRules` and every `@eslint/css` rule in `eslintCssRules` for stylesheets, because CSS rules require the `css/css` language of `@eslint/css` and cannot live in `configure()`, `defaults()` or `templateDefaults()`.
 
-Adding a rule to `tsRules`, a core rule to `coreRules`, or an `@angular-eslint` rule to `angularEslintRules` reaches `configure` and `defaults` automatically; adding a rule to `templateRules` or an `@angular-eslint/template` rule to `angularEslintTemplateRules` reaches `templateDefaults` automatically; adding a rule to `cssRules` reaches `cssDefaults` automatically. Do not list rule names by hand in those functions.
+Adding a rule to `tsRules`, a core rule to `coreRules`, or an `@angular-eslint` rule to `angularEslintRules` reaches `configure` and `defaults` automatically; adding a rule to `templateRules` or an `@angular-eslint/template` rule to `angularEslintTemplateRules` reaches `templateDefaults` automatically; adding a rule to `cssRules` or an `@eslint/css` rule to `eslintCssRules` reaches `cssDefaults` automatically. Do not list rule names by hand in those functions.
 
 ## `configure`
 
@@ -82,7 +83,7 @@ A plugin rule that lints Angular templates goes in `templateRules` in `src/plugi
 A plugin rule that lints stylesheets goes in `cssRules` in `src/plugin-rules.ts`, in `src/rules/css/`. It runs on the `css/css` language of `@eslint/css` (CSSTree AST), so `configure`, `defaults` and `templateDefaults` do not accept it, and `cssDefaults` enables it under `stoic-angular/<name>` with an unprefixed override key.
 
 - `@eslint/css` is an optional peer dependency (`peerDependenciesMeta`) and a devDependency. `dist/index.js` must load without it: a CSS rule imports `@eslint/css` only with `import type`, reads the lexer from `context.sourceCode.lexer`, and is exported with the local `CssRuleModule` type so that the published declarations do not reference `@eslint/css` either.
-- `cssDefaults()` registers only `stoic-angular`. It does not register the `css` plugin, set `language`, or enable `@eslint/css` rules; the user's `**/*.css` block does.
+- `cssDefaults()` registers only `stoic-angular`. It does not register the `css` plugin or set `language`; the user's `**/*.css` block does.
 - Write the rule as a `CSSRuleDefinition` with `meta.languages: ['css/css']` and `meta.docs.url` pointing to its page in `docs/rules/`. ESLint then rejects the rule in a block that is not `css/css`.
 - Use the CSSTree lexer (`matchProperty`, `matchAtruleDescriptor`, `getProperty`, `getType`) to tell value types apart instead of hand-written lists, and run samples through `@eslint/css` to check the node shapes instead of assuming them (for example, a `var()` fallback is a `Raw` node, and `@supports (color: red)` contains a `Declaration` in its prelude). To look inside a `Raw` node, parse it with `sourceCode.lexer.syntax.parse`, the parser `@eslint/css` built the lexer from, with `positions` and the node's start `offset`, `line` and `column`, so that reports point into the original source; do not import `@eslint/css-tree`. A custom property value is also a `Raw` node.
 - Test the rule with ESLint's `RuleTester` and `{ plugins: { css }, language: 'css/css' }`, cover it in `src/configure.spec.ts` and `test/smoke/smoke.spec.ts`, and record it as unsupported in `docs/oxlint-compatibility.md`, because oxlint does not lint `.css` files.
@@ -92,6 +93,12 @@ A plugin rule that lints stylesheets goes in `cssRules` in `src/plugin-rules.ts`
 `templateDefaults(overrides?)` enables selected rules from `@angular-eslint/eslint-plugin-template`, which is a required peer dependency (`^22.0.0`). An `@angular-eslint/template` rule is keyed by its full `@angular-eslint/template/<name>` name. When at least one rule is enabled, the returned config registers `@angular-eslint/template` in `plugins` using the plugin object imported from `@angular-eslint/eslint-plugin-template`, matching what `angular-eslint` configs register so both can be combined in either order without a plugin redefinition error. `templateDefaults()` omits `files` and `languageOptions.parser` so users combine it with `...angular.configs.templateRecommended` inside a `files: ['**/*.html']` block.
 
 To add one, append its name (without the `@angular-eslint/template/` prefix) to `angularEslintTemplateRules` in `src/angular-eslint-template-rules.ts`. The setting type follows from `typeof angularEslintTemplatePlugin.rules`, so a misspelled name fails to compile and option types are never written by hand. Then document it in `README.md` and cover it in `src/configure.spec.ts` and `test/smoke/smoke.spec.ts`.
+
+### `@eslint/css` rules
+
+`cssDefaults(overrides?)` enables selected rules from `@eslint/css` under their full `css/<name>` keys, so that stylesheets use cascade layers instead of `!important`. Unlike the `@angular-eslint` rules, the returned config does not register the `css` plugin: `@eslint/css` is an optional peer dependency that `dist/index.js` must not import, so the user's `**/*.css` block registers it under the name `css`. Without that name, ESLint fails with `Could not find plugin "css" in configuration`.
+
+To add one, append its name (without the `css/` prefix) to `eslintCssRules` in `src/eslint-css-rules.ts`; the `satisfies` check against `@eslint/css` (type-only) makes a misspelled name fail to compile. Also add its first option (or `never`) to `EslintCssRuleOptions` in the same file. The option types are written by hand so that the published declarations do not reference `@eslint/css`, and `src/configure.spec.ts` checks them against the rule schemas in the `@eslint/css` typings. Then document the rule in the `@eslint/css rules` list in `README.md` and cover it in `src/configure.spec.ts` and `test/smoke/smoke.spec.ts`.
 
 ## Commits
 

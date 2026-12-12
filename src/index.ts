@@ -13,6 +13,7 @@ import {
   type AngularEslintTemplateRuleName,
 } from './angular-eslint-template-rules.js';
 import { coreRules, type CoreRuleName } from './core-rules.js';
+import { ESLINT_CSS_NAMESPACE, eslintCssRuleKeys, type EslintCssRuleName } from './eslint-css-rules.js';
 import { cssRules, templateRules, tsRules } from './plugin-rules.js';
 import {
   buildConfig,
@@ -44,6 +45,14 @@ const templateExternalPlugins: readonly ExternalPlugin[] = [
     namespace: ANGULAR_ESLINT_TEMPLATE_NAMESPACE,
     plugin: angularEslintTemplatePlugin,
     ruleKeys: angularEslintTemplateRuleKeys,
+  },
+];
+
+// No `plugin`: the user's `**/*.css` block registers `@eslint/css` as `css`, so that the plugin loads without it
+const cssExternalPlugins: readonly ExternalPlugin[] = [
+  {
+    namespace: ESLINT_CSS_NAMESPACE,
+    ruleKeys: eslintCssRuleKeys,
   },
 ];
 
@@ -96,12 +105,15 @@ export function templateDefaults(
 }
 
 /**
- * Returns a flat config object for stylesheets that registers the plugin and enables every plugin CSS rule with the `error` severity.
- * The config block must also register `@eslint/css` and set `language: 'css/css'`.
- * `overrides` changes a rule per name: `true` keeps it enabled and `false` leaves it out.
+ * Returns a flat config object for stylesheets that registers the plugin and enables every plugin CSS rule
+ * and every `@eslint/css` rule in `eslintCssRules` with its default options and the `error` severity.
+ * The config block must also register `@eslint/css` as `css` and set `language: 'css/css'`.
+ * `overrides` changes a rule per name: `true` keeps the defaults, the first option overrides them, and `false` leaves the rule out.
  */
-export function cssDefaults(overrides: CssDefaultsOverrides<typeof cssRules> = {}): Linter.Config {
-  return buildDefaultsConfig(meta.namespace, plugin, Object.keys(cssRules), overrides, []);
+export function cssDefaults(
+  overrides: CssDefaultsOverrides<typeof cssRules, EslintCssRuleName> = {},
+): Linter.Config {
+  return buildDefaultsConfig(meta.namespace, plugin, Object.keys(cssRules), overrides, [], cssExternalPlugins);
 }
 
 // No preset config objects: `configure` enables the chosen rules, and `defaults`, `templateDefaults` and `cssDefaults` enable all of them
@@ -110,6 +122,7 @@ const plugin = { meta, rules, configure, defaults, templateDefaults, cssDefaults
 export type { AngularEslintRuleName } from './angular-eslint-rules.js';
 export type { AngularEslintTemplateRuleName } from './angular-eslint-template-rules.js';
 export type { CoreRuleName } from './core-rules.js';
+export type { EslintCssRuleName } from './eslint-css-rules.js';
 export type {
   AngularEslintRuleSetting,
   ConfigureSettings,

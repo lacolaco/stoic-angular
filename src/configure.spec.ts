@@ -1,5 +1,6 @@
 import angularEslintPlugin from '@angular-eslint/eslint-plugin';
 import angularEslintTemplatePlugin from '@angular-eslint/eslint-plugin-template';
+import type css from '@eslint/css';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { angularEslintRules, type AngularEslintRuleName } from './angular-eslint-rules';
 import {
@@ -7,6 +8,7 @@ import {
   type AngularEslintTemplateRuleName,
 } from './angular-eslint-template-rules';
 import { coreRules, type CoreRuleName } from './core-rules';
+import { eslintCssRules, type EslintCssRuleName, type EslintCssRuleOptions } from './eslint-css-rules';
 import { cssRules, templateRules, tsRules } from './plugin-rules';
 import plugin, { configure, cssDefaults, defaults, rules, templateDefaults } from './index';
 import type {
@@ -900,36 +902,59 @@ describe('templateDefaults overrides types', () => {
 });
 
 describe('cssDefaults', () => {
+  const eslintCssDefaults = Object.fromEntries(eslintCssRules.map((name) => [`css/${name}`, 'error']));
+
   it('is exposed on the plugin object', () => {
     expect(plugin.cssDefaults).toBe(cssDefaults);
   });
 
-  it('registers only stoic-angular and enables every CSS rule as error without files or language', () => {
+  it('enables every plugin CSS rule and every chosen @eslint/css rule as error without files or language', () => {
     const config = cssDefaults();
     expect(config.files).toBeUndefined();
     expect(config.language).toBeUndefined();
+    expect(config.rules).toEqual({
+      ...Object.fromEntries(Object.keys(cssRules).map((name) => [`stoic-angular/${name}`, 'error'])),
+      ...eslintCssDefaults,
+    });
+    expect(config.rules?.['stoic-angular/no-hardcoded-color']).toBe('error');
+    expect(config.rules?.['css/use-layers']).toBe('error');
+    expect(config.rules?.['css/no-important']).toBe('error');
+  });
+
+  it('registers only stoic-angular, not the css plugin', () => {
+    const config = cssDefaults();
     expect(Object.keys(config.plugins ?? {})).toEqual(['stoic-angular']);
     expect(config.plugins?.['stoic-angular']).toBe(plugin);
-    expect(config.rules).toEqual(
-      Object.fromEntries(Object.keys(cssRules).map((name) => [`stoic-angular/${name}`, 'error'])),
-    );
-    expect(config.rules?.['stoic-angular/no-hardcoded-color']).toBe('error');
   });
 
   it('treats an empty object and true like no override', () => {
     expect(cssDefaults({})).toEqual(cssDefaults());
-    expect(cssDefaults({ 'no-hardcoded-color': true })).toEqual(cssDefaults());
+    expect(
+      cssDefaults({ 'no-hardcoded-color': true, 'css/use-layers': true, 'css/no-important': true }),
+    ).toEqual(cssDefaults());
   });
 
-  it('leaves no-hardcoded-color out of rules for false, without writing off', () => {
-    const config = cssDefaults({ 'no-hardcoded-color': false });
+  it('leaves a rule out of rules for false, without writing off', () => {
+    expect(cssDefaults({ 'no-hardcoded-color': false }).rules).toEqual(eslintCssDefaults);
+    expect(cssDefaults({ 'css/use-layers': false }).rules).not.toHaveProperty(['css/use-layers']);
+    expect(cssDefaults({ 'css/no-important': false }).rules).not.toHaveProperty(['css/no-important']);
+    const config = cssDefaults({ 'no-hardcoded-color': false, 'css/use-layers': false, 'css/no-important': false });
     expect(config.plugins?.['stoic-angular']).toBe(plugin);
     expect(config.rules).toEqual({});
   });
 
+  it('passes the options of css/use-layers', () => {
+    const config = cssDefaults({ 'css/use-layers': { allowUnnamedLayers: true, layerNamePattern: '^app-' } });
+    expect(config.rules?.['css/use-layers']).toEqual(['error', { allowUnnamedLayers: true, layerNamePattern: '^app-' }]);
+    expect(config.rules?.['css/no-important']).toBe('error');
+  });
+
   it('does not add CSS rules to defaults, configure or templateDefaults', () => {
-    expect(defaults().rules).not.toHaveProperty(['stoic-angular/no-hardcoded-color']);
-    expect(templateDefaults().rules).not.toHaveProperty(['stoic-angular/no-hardcoded-color']);
+    for (const config of [defaults(), templateDefaults()]) {
+      expect(config.rules).not.toHaveProperty(['stoic-angular/no-hardcoded-color']);
+      expect(config.rules).not.toHaveProperty(['css/use-layers']);
+      expect(config.rules).not.toHaveProperty(['css/no-important']);
+    }
   });
 
   it('registers no-hardcoded-color in the plugin rules', () => {
@@ -938,11 +963,17 @@ describe('cssDefaults', () => {
 });
 
 describe('cssDefaults overrides types', () => {
-  it('accepts true and false', () => {
+  it('accepts true, false and the options of css/use-layers', () => {
     cssDefaults();
     cssDefaults({});
     cssDefaults({ 'no-hardcoded-color': true });
     cssDefaults({ 'no-hardcoded-color': false });
+    cssDefaults({ 'css/use-layers': true, 'css/no-important': true });
+    cssDefaults({ 'css/use-layers': false, 'css/no-important': false });
+    cssDefaults({ 'css/use-layers': {} });
+    cssDefaults({
+      'css/use-layers': { allowUnnamedLayers: true, requireImportLayers: false, layerNamePattern: '^app-' },
+    });
   });
 
   it('rejects unknown names and options', () => {
@@ -954,24 +985,63 @@ describe('cssDefaults overrides types', () => {
     cssDefaults({ 'no-else': false });
     // @ts-expect-error a template rule is not a CSS rule
     cssDefaults({ 'require-form-root': false });
+    // @ts-expect-error an @eslint/css rule is keyed with the css/ prefix
+    cssDefaults({ 'use-layers': false });
+    // @ts-expect-error only the chosen @eslint/css rules are accepted
+    cssDefaults({ 'css/no-empty-blocks': false });
+    // @ts-expect-error css/no-important has no options
+    cssDefaults({ 'css/no-important': {} });
+    // @ts-expect-error css/use-layers has no option named allowUnlayered
+    cssDefaults({ 'css/use-layers': { allowUnlayered: true } });
+    // @ts-expect-error layerNamePattern is a string
+    cssDefaults({ 'css/use-layers': { layerNamePattern: /^app-/ } });
   });
 
-  it('keeps no-hardcoded-color out of configure, defaults and templateDefaults', () => {
+  it('keeps no-hardcoded-color and the @eslint/css rules out of configure, defaults and templateDefaults', () => {
     // @ts-expect-error no-hardcoded-color needs the css/css language and is enabled by cssDefaults
     configure({ 'no-hardcoded-color': true });
     // @ts-expect-error no-hardcoded-color needs the css/css language and is enabled by cssDefaults
     defaults({ 'no-hardcoded-color': false });
     // @ts-expect-error no-hardcoded-color needs the css/css language and is enabled by cssDefaults
     templateDefaults({ 'no-hardcoded-color': false });
+    // @ts-expect-error css/use-layers needs the css/css language and is enabled by cssDefaults
+    configure({ 'css/use-layers': true });
+    // @ts-expect-error css/no-important needs the css/css language and is enabled by cssDefaults
+    defaults({ 'css/no-important': false });
+    // @ts-expect-error css/use-layers needs the css/css language and is enabled by cssDefaults
+    templateDefaults({ 'css/use-layers': false });
   });
 
   it('returns a flat config object', () => {
     expectTypeOf(cssDefaults()).toEqualTypeOf<Linter.Config>();
   });
 
-  it('derives the setting types from the rule definitions', () => {
+  it('derives the setting types of the plugin CSS rules from the rule definitions', () => {
     type Overrides = CssDefaultsOverrides<typeof cssRules>;
     expectTypeOf<Overrides['no-hardcoded-color']>().toEqualTypeOf<boolean | undefined>();
     expectTypeOf<keyof Overrides>().toEqualTypeOf<'no-hardcoded-color'>();
+  });
+
+  it('keys the chosen @eslint/css rules by their full names', () => {
+    type Overrides = CssDefaultsOverrides<typeof cssRules, EslintCssRuleName>;
+    expectTypeOf<keyof Overrides>().toEqualTypeOf<'no-hardcoded-color' | 'css/use-layers' | 'css/no-important'>();
+    expectTypeOf<Overrides['css/no-important']>().toEqualTypeOf<boolean | undefined>();
+  });
+
+  it('keeps EslintCssRuleOptions in sync with the rule schemas of @eslint/css', () => {
+    type SchemaValue<Property> = Property extends { type: 'boolean' }
+      ? boolean
+      : Property extends { type: 'string' }
+        ? string
+        : never;
+    type SchemaOption<Rule> = Rule extends { meta: { schema: readonly (infer Item)[] } }
+      ? Item extends { properties: infer Properties }
+        ? { [Key in keyof Properties]?: SchemaValue<Properties[Key]> }
+        : never
+      : never;
+    type CssPluginRules = (typeof css)['rules'];
+    expectTypeOf<EslintCssRuleOptions>().toEqualTypeOf<{
+      [Name in EslintCssRuleName]: SchemaOption<CssPluginRules[Name]>;
+    }>();
   });
 });
