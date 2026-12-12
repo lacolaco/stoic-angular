@@ -7,11 +7,12 @@ import {
   type AngularEslintTemplateRuleName,
 } from './angular-eslint-template-rules';
 import { coreRules, type CoreRuleName } from './core-rules';
-import { templateRules, tsRules } from './plugin-rules';
-import plugin, { configure, defaults, rules, templateDefaults } from './index';
+import { cssRules, templateRules, tsRules } from './plugin-rules';
+import plugin, { configure, cssDefaults, defaults, rules, templateDefaults } from './index';
 import type {
   ConfigureSettings,
   CoreRuleSetting,
+  CssDefaultsOverrides,
   DefaultsOverrides,
   TemplateDefaultsOverrides,
 } from './support/configure';
@@ -837,7 +838,9 @@ describe('templateDefaults', () => {
 
   it('registers require-form-root in the plugin rules', () => {
     expect(plugin.rules['require-form-root']).toBe(templateRules['require-form-root']);
-    expect(Object.keys(rules).sort()).toEqual([...Object.keys(tsRules), ...Object.keys(templateRules)].sort());
+    expect(Object.keys(rules).sort()).toEqual(
+      [...Object.keys(tsRules), ...Object.keys(templateRules), ...Object.keys(cssRules)].sort(),
+    );
   });
 });
 
@@ -893,5 +896,82 @@ describe('templateDefaults overrides types', () => {
   it('keeps the single type argument form of TemplateDefaultsOverrides', () => {
     type Overrides = TemplateDefaultsOverrides<AngularEslintTemplateRuleName>;
     expectTypeOf<keyof Overrides>().toEqualTypeOf<'@angular-eslint/template/prefer-self-closing-tags'>();
+  });
+});
+
+describe('cssDefaults', () => {
+  it('is exposed on the plugin object', () => {
+    expect(plugin.cssDefaults).toBe(cssDefaults);
+  });
+
+  it('registers only stoic-angular and enables every CSS rule as error without files or language', () => {
+    const config = cssDefaults();
+    expect(config.files).toBeUndefined();
+    expect(config.language).toBeUndefined();
+    expect(Object.keys(config.plugins ?? {})).toEqual(['stoic-angular']);
+    expect(config.plugins?.['stoic-angular']).toBe(plugin);
+    expect(config.rules).toEqual(
+      Object.fromEntries(Object.keys(cssRules).map((name) => [`stoic-angular/${name}`, 'error'])),
+    );
+    expect(config.rules?.['stoic-angular/no-hardcoded-color']).toBe('error');
+  });
+
+  it('treats an empty object and true like no override', () => {
+    expect(cssDefaults({})).toEqual(cssDefaults());
+    expect(cssDefaults({ 'no-hardcoded-color': true })).toEqual(cssDefaults());
+  });
+
+  it('leaves no-hardcoded-color out of rules for false, without writing off', () => {
+    const config = cssDefaults({ 'no-hardcoded-color': false });
+    expect(config.plugins?.['stoic-angular']).toBe(plugin);
+    expect(config.rules).toEqual({});
+  });
+
+  it('does not add CSS rules to defaults, configure or templateDefaults', () => {
+    expect(defaults().rules).not.toHaveProperty(['stoic-angular/no-hardcoded-color']);
+    expect(templateDefaults().rules).not.toHaveProperty(['stoic-angular/no-hardcoded-color']);
+  });
+
+  it('registers no-hardcoded-color in the plugin rules', () => {
+    expect(plugin.rules['no-hardcoded-color']).toBe(cssRules['no-hardcoded-color']);
+  });
+});
+
+describe('cssDefaults overrides types', () => {
+  it('accepts true and false', () => {
+    cssDefaults();
+    cssDefaults({});
+    cssDefaults({ 'no-hardcoded-color': true });
+    cssDefaults({ 'no-hardcoded-color': false });
+  });
+
+  it('rejects unknown names and options', () => {
+    // @ts-expect-error no-hardcoded-color has no options
+    cssDefaults({ 'no-hardcoded-color': {} });
+    // @ts-expect-error the plugin rule is keyed without the stoic-angular prefix
+    cssDefaults({ 'stoic-angular/no-hardcoded-color': false });
+    // @ts-expect-error a TypeScript rule is not a CSS rule
+    cssDefaults({ 'no-else': false });
+    // @ts-expect-error a template rule is not a CSS rule
+    cssDefaults({ 'require-form-root': false });
+  });
+
+  it('keeps no-hardcoded-color out of configure, defaults and templateDefaults', () => {
+    // @ts-expect-error no-hardcoded-color needs the css/css language and is enabled by cssDefaults
+    configure({ 'no-hardcoded-color': true });
+    // @ts-expect-error no-hardcoded-color needs the css/css language and is enabled by cssDefaults
+    defaults({ 'no-hardcoded-color': false });
+    // @ts-expect-error no-hardcoded-color needs the css/css language and is enabled by cssDefaults
+    templateDefaults({ 'no-hardcoded-color': false });
+  });
+
+  it('returns a flat config object', () => {
+    expectTypeOf(cssDefaults()).toEqualTypeOf<Linter.Config>();
+  });
+
+  it('derives the setting types from the rule definitions', () => {
+    type Overrides = CssDefaultsOverrides<typeof cssRules>;
+    expectTypeOf<Overrides['no-hardcoded-color']>().toEqualTypeOf<boolean | undefined>();
+    expectTypeOf<keyof Overrides>().toEqualTypeOf<'no-hardcoded-color'>();
   });
 });

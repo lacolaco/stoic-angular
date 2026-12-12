@@ -13,11 +13,12 @@ import {
   type AngularEslintTemplateRuleName,
 } from './angular-eslint-template-rules.js';
 import { coreRules, type CoreRuleName } from './core-rules.js';
-import { templateRules, tsRules } from './plugin-rules.js';
+import { cssRules, templateRules, tsRules } from './plugin-rules.js';
 import {
   buildConfig,
   buildDefaultsConfig,
   type ConfigureSettings,
+  type CssDefaultsOverrides,
   type DefaultsOverrides,
   type ExternalPlugin,
   type TemplateDefaultsOverrides,
@@ -26,7 +27,7 @@ import {
 // Resolves the root package.json from both dist/index.js and src/index.ts
 const pkg = createRequire(import.meta.url)('../package.json') as { version: string };
 
-export const rules = { ...tsRules, ...templateRules };
+export const rules = { ...tsRules, ...templateRules, ...cssRules };
 
 const meta = { name: 'eslint-plugin-stoic-angular', version: pkg.version, namespace: 'stoic-angular' };
 
@@ -94,8 +95,17 @@ export function templateDefaults(
   );
 }
 
-// No preset config objects: `configure` enables the chosen rules, and `defaults` and `templateDefaults` enable all of them
-const plugin = { meta, rules, configure, defaults, templateDefaults };
+/**
+ * Returns a flat config object for stylesheets that registers the plugin and enables every plugin CSS rule with the `error` severity.
+ * The config block must also register `@eslint/css` and set `language: 'css/css'`.
+ * `overrides` changes a rule per name: `true` keeps it enabled and `false` leaves it out.
+ */
+export function cssDefaults(overrides: CssDefaultsOverrides<typeof cssRules> = {}): Linter.Config {
+  return buildDefaultsConfig(meta.namespace, plugin, Object.keys(cssRules), overrides, []);
+}
+
+// No preset config objects: `configure` enables the chosen rules, and `defaults`, `templateDefaults` and `cssDefaults` enable all of them
+const plugin = { meta, rules, configure, defaults, templateDefaults, cssDefaults };
 
 export type { AngularEslintRuleName } from './angular-eslint-rules.js';
 export type { AngularEslintTemplateRuleName } from './angular-eslint-template-rules.js';
@@ -104,6 +114,7 @@ export type {
   AngularEslintRuleSetting,
   ConfigureSettings,
   CoreRuleSetting,
+  CssDefaultsOverrides,
   DefaultsOverrides,
   RuleSetting,
   TemplateDefaultsOverrides,

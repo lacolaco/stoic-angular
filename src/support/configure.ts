@@ -133,6 +133,11 @@ export type TemplateDefaultsOverrides<
     | false;
 };
 
+/** Keys are plugin CSS rule names. A value is `true` (enabled) or `false`, which leaves the rule out. A rule that is not listed stays enabled. */
+export type CssDefaultsOverrides<CssRules> = {
+  [Name in keyof CssRules]?: RuleSetting<CssRules[Name]> | false;
+};
+
 /**
  * Builds a flat config object that registers the plugin and enables every rule in `ruleNames`, `coreRuleNames`, and `externalPlugins`.
  * `overrides` replaces the options of a rule, and `false` leaves the rule out of `rules` (no `'off'` entry is written).
