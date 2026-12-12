@@ -16,6 +16,26 @@ To lint stylesheets with the CSS rules, also install `@eslint/css` (`^2.0.0`), a
 pnpm add -D @eslint/css
 ```
 
+## Set up with an AI coding agent
+
+To have a coding agent add the plugin to an Angular project, give it a prompt like this one:
+
+```text
+Add eslint-plugin-stoic-angular to this Angular project.
+
+1. If the project has no ESLint setup, add it with `ng add angular-eslint`.
+2. Install eslint-plugin-stoic-angular and its peer dependencies with the
+   project's package manager. If the project's stylesheets are .css files,
+   also install @eslint/css.
+3. Read node_modules/eslint-plugin-stoic-angular/README.md and follow its
+   Usage section to update the flat config (eslint.config.js):
+   - stoicAngular.defaults() in the **/*.ts block, with
+     processor: angular.processInlineTemplates
+   - stoicAngular.templateDefaults() in the **/*.html block
+   - stoicAngular.cssDefaults() in a **/*.css block, for .css stylesheets
+4. Run ESLint and report the number of violations per rule.
+```
+
 ## Usage
 
 ### ESLint
