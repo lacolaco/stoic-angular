@@ -1,5 +1,16 @@
 # Changelog
 
+## [5.0.0](https://github.com/lacolaco/stoic-angular/compare/v4.0.0...v5.0.0) (2026-12-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* no-hardcoded-color reports color functions outside custom property declarations whose color-defining parts mix var() with literals, and contrast-color() and color-contrast() without var().
+
+### Features
+
+* report color functions with literal color-defining parts in no-hardcoded-color ([8e03b19](https://github.com/lacolaco/stoic-angular/commit/8e03b19b2fe1dda0b52b5e6b64b7b4bbc3599619))
+
 ## [4.0.0](https://github.com/lacolaco/stoic-angular/compare/v3.0.0...v4.0.0) (2026-12-12)
 
 
