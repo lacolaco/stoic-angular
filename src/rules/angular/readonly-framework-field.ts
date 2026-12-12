@@ -46,8 +46,10 @@ function isAngularImport(context: Context, identifier: TSESTree.Identifier): boo
   if (declaration?.type !== 'ImportDeclaration' || declaration.importKind === 'type') {
     return false;
   }
-  const typeOnlySpecifier = specifier.type === 'ImportSpecifier' && specifier.importKind === 'type';
-  return !typeOnlySpecifier && ANGULAR_MODULE.test(declaration.source.value);
+  const valueSpecifier =
+    specifier.type === 'ImportNamespaceSpecifier' ||
+    (specifier.type === 'ImportSpecifier' && specifier.importKind !== 'type');
+  return valueSpecifier && ANGULAR_MODULE.test(declaration.source.value);
 }
 
 function checkField(context: Context, field: TSESTree.PropertyDefinition): void {

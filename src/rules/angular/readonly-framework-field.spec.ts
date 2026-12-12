@@ -23,6 +23,7 @@ tester.run('readonly-framework-field', readonlyFrameworkField, {
     { name: 'Allows a call without any import', code: `class A { a = signal(0); }` },
     { name: 'Allows a function imported from a non-Angular module', code: `import { signal } from './signals';\nclass A { a = signal(0); }` },
     { name: 'Allows @angularx packages', code: `import { signal } from '@angularx/core';\nclass A { a = signal(0); }` },
+    { name: 'Allows a default import', code: `import ng from '@angular/core';\nclass A { a = ng.signal(0); }` },
     { name: 'Allows angular-foo packages', code: `import { signal } from 'angular-foo';\nclass A { a = signal(0); }` },
     { name: 'Allows the bare @angular scope', code: `import { signal } from '@angular';\nclass A { a = signal(0); }` },
     { name: 'Allows a namespace import of a non-Angular module', code: `import * as ng from 'ng-lib';\nclass A { a = ng.input(); b = ng.input.required(); }` },

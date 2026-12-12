@@ -18,7 +18,7 @@ The callee may be:
 - a member chain whose root is a named import: `input.required()`, `model.required()`, `viewChild.required()`;
 - a member chain whose root is a namespace import: `ng.input()`, `ng.input.required()`.
 
-Parentheses and TypeScript wrappers around the call or the callee are ignored: `as`, `satisfies`, `!`, `<T>` assertions and instantiation expressions such as `input<string>`. Type-only imports do not count.
+Parentheses and TypeScript wrappers around the call or the callee are ignored: `as`, `satisfies`, `!`, `<T>` assertions and instantiation expressions such as `input<string>`. Type-only imports and default imports do not count.
 
 The message names the function as written, for example `input.required()` or `ng.input()`.
 
