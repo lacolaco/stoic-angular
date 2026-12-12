@@ -1,5 +1,21 @@
 # Changelog
 
+## [4.0.0](https://github.com/lacolaco/stoic-angular/compare/v3.0.0...v4.0.0) (2026-12-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* no-declarable-private-method is removed. Use no-declarable-hidden-member, which takes the same allowComponent, allowDirective and allowPipe options and also reports private, protected and #private fields, protected methods and constructor parameter properties.
+
+### Features
+
+* add the no-hardcoded-color CSS rule and cssDefaults() ([#73](https://github.com/lacolaco/stoic-angular/issues/73)) ([da0cf92](https://github.com/lacolaco/stoic-angular/commit/da0cf92adab12cef1841ee94391c75a1bed69173))
+* add the readonly-framework-field rule ([#70](https://github.com/lacolaco/stoic-angular/issues/70)) ([2245a54](https://github.com/lacolaco/stoic-angular/commit/2245a542f247b869ed078ff90694e9137f443b88))
+* add the require-form-root template rule ([#72](https://github.com/lacolaco/stoic-angular/issues/72)) ([523ba00](https://github.com/lacolaco/stoic-angular/commit/523ba00f7af5968a354f24fe4f3b951d9f4f1a97))
+* allow type exports next to an Angular class in no-extra-exports ([#71](https://github.com/lacolaco/stoic-angular/issues/71)) ([dc1290f](https://github.com/lacolaco/stoic-angular/commit/dc1290f85e80835e129aabd87e5316b801f2a0df))
+* enable css/use-layers and css/no-important in cssDefaults() ([#74](https://github.com/lacolaco/stoic-angular/issues/74)) ([d9e0792](https://github.com/lacolaco/stoic-angular/commit/d9e07924cdea460964a7588bd64f7d3b48a4b302))
+* replace no-declarable-private-method with no-declarable-hidden-member ([#68](https://github.com/lacolaco/stoic-angular/issues/68)) ([4a4dd3a](https://github.com/lacolaco/stoic-angular/commit/4a4dd3a8ac4cb03a2f67ea6887ad7d44b4907329))
+
 ## [3.0.0](https://github.com/lacolaco/stoic-angular/compare/v2.0.0...v3.0.0) (2026-12-11)
 
 
