@@ -13,6 +13,7 @@ import { noPipeInjection } from './rules/angular/no-pipe-injection.js';
 import { noTemplateUrl } from './rules/angular/no-template-url.js';
 import { readonlyFrameworkField } from './rules/angular/readonly-framework-field.js';
 import { noClassInheritance } from './rules/classes/no-class-inheritance.js';
+import { noHardcodedColor } from './rules/css/no-hardcoded-color.js';
 import { callOrPass } from './rules/functions/call-or-pass.js';
 import { ifOnlyAtStart } from './rules/functions/if-only-at-start.js';
 import { maxFunctionLines } from './rules/functions/max-function-lines.js';
@@ -49,4 +50,9 @@ export const tsRules = {
 /** Rules that lint Angular templates with `@angular-eslint/template-parser`, enabled by `templateDefaults` */
 export const templateRules = {
   'require-form-root': requireFormRoot,
+};
+
+/** Rules that lint stylesheets with the `css/css` language from `@eslint/css`, enabled by `cssDefaults` */
+export const cssRules = {
+  'no-hardcoded-color': noHardcodedColor,
 };

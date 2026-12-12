@@ -1,4 +1,5 @@
 import path from 'node:path';
+import css from '@eslint/css';
 import tsParser from '@typescript-eslint/parser';
 import angular from 'angular-eslint';
 import { ESLint, type Linter } from 'eslint';
@@ -380,5 +381,86 @@ describe('smoke test: templateDefaults in defineConfig extends', () => {
       const [inline] = await eslint.lintText(inlineForm('<form>'), { filePath: path.join(cwd, 'component.ts') });
       expect(inline.messages.filter((m) => m.ruleId === ruleId)).toHaveLength(0);
     });
+  });
+});
+
+describe('smoke test: cssDefaults in defineConfig extends', () => {
+  const ruleId = 'stoic-angular/no-hardcoded-color';
+
+  function createEslint(cssExtends: Linter.Config[]) {
+    return new ESLint({
+      cwd,
+      overrideConfigFile: true,
+      overrideConfig: defineConfig(
+        {
+          files: ['**/*.ts'],
+          languageOptions: { parser: tsParser },
+          extends: [...angular.configs.tsRecommended, plugin.defaults()],
+          processor: angular.processInlineTemplates,
+        },
+        {
+          files: ['**/*.html'],
+          extends: [...angular.configs.templateRecommended, plugin.templateDefaults()],
+        },
+        {
+          files: ['**/*.css'],
+          plugins: { css },
+          language: 'css/css',
+          extends: cssExtends,
+        },
+      ),
+    });
+  }
+
+  it('reports hardcoded colors in .css files next to the TypeScript and template blocks', async () => {
+    const eslint = createEslint([plugin.cssDefaults()]);
+    const [result] = await eslint.lintText(
+      ':root {\n  --accent: #e40046;\n}\n.title {\n  color: red;\n  border: 1px solid var(--accent);\n  background: rgb(0 0 0 / 10%);\n}\n',
+      { filePath: path.join(cwd, 'src/app/title.css') },
+    );
+    const reports = result.messages.filter((m) => m.ruleId === ruleId);
+    expect(reports.map((m) => m.line)).toEqual([5, 7]);
+    expect(reports[0]?.severity).toBe(2);
+    expect(result.messages.some((m) => m.fatal)).toBe(false);
+    expect(result.messages.filter((m) => m.ruleId !== ruleId)).toEqual([]);
+
+    const [ts] = await eslint.lintFiles(['sample.ts']);
+    expect(ts.messages.some((m) => m.ruleId === 'stoic-angular/max-function-lines')).toBe(true);
+    expect(ts.messages.some((m) => m.ruleId === ruleId)).toBe(false);
+
+    const [html] = await eslint.lintText('<form><input [formField]="f.name" /></form>\n', {
+      filePath: path.join(cwd, 'sample.html'),
+    });
+    expect(html.messages.filter((m) => m.ruleId === 'stoic-angular/require-form-root')).toHaveLength(1);
+  });
+
+  it('honors an eslint-disable-next-line comment with a reason', async () => {
+    const eslint = createEslint([plugin.cssDefaults()]);
+    const [result] = await eslint.lintText(
+      'a {\n  /* eslint-disable-next-line stoic-angular/no-hardcoded-color -- brand color from the logo guidelines */\n  color: #e40046;\n  background: #fff;\n}\n',
+      { filePath: path.join(cwd, 'src/app/logo.css'), warnIgnored: false },
+    );
+    const reports = result.messages.filter((m) => m.ruleId === ruleId);
+    expect(reports.map((m) => m.line)).toEqual([4]);
+    expect(result.messages.filter((m) => m.ruleId !== ruleId)).toEqual([]);
+  });
+
+  it('does not report when no-hardcoded-color is set to false', async () => {
+    const eslint = createEslint([plugin.cssDefaults({ 'no-hardcoded-color': false })]);
+    const [result] = await eslint.lintText('a { color: red; }\n', { filePath: path.join(cwd, 'src/styles.css') });
+    expect(result.messages).toEqual([]);
+  });
+
+  it('fails when the rule is enabled for a file that is not CSS', async () => {
+    const eslint = new ESLint({
+      cwd,
+      overrideConfigFile: true,
+      overrideConfig: defineConfig({
+        files: ['**/*.ts'],
+        languageOptions: { parser: tsParser },
+        extends: [plugin.cssDefaults()],
+      }),
+    });
+    await expect(eslint.lintFiles(['sample.ts'])).rejects.toThrow(/no-hardcoded-color/);
   });
 });

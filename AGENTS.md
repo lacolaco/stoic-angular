@@ -25,10 +25,10 @@ Everything in this repository and everything published from it is written in Eng
 
 ## Layout
 
-- `src/rules/<category>/`: one rule per file, with its spec next to it (currently `functions/`, `classes/`, `types/`, `angular/` and `template/`)
+- `src/rules/<category>/`: one rule per file, with its spec next to it (currently `functions/`, `classes/`, `types/`, `angular/`, `template/` and `css/`)
 - `src/support/`: shared helpers; every rule is created through `createRule` in `create-rule.ts`
-- `src/plugin-rules.ts`: the plugin rules, split into `tsRules` (TypeScript rules) and `templateRules` (template rules, in `src/rules/template/`)
-- `src/index.ts`: the plugin object (`meta`, `rules`, `configure`, `defaults`, and `templateDefaults`); `rules` holds both `tsRules` and `templateRules`
+- `src/plugin-rules.ts`: the plugin rules, split into `tsRules` (TypeScript rules), `templateRules` (template rules, in `src/rules/template/`) and `cssRules` (CSS rules, in `src/rules/css/`)
+- `src/index.ts`: the plugin object (`meta`, `rules`, `configure`, `defaults`, `templateDefaults`, and `cssDefaults`); `rules` holds `tsRules`, `templateRules` and `cssRules`
 - `src/core-rules.ts`: the ESLint core rules that `configure` can enable (`coreRules`)
 - `src/angular-eslint-rules.ts`: the `@angular-eslint` rules that `configure` and `defaults` can enable (`angularEslintRules`)
 - `src/angular-eslint-template-rules.ts`: the `@angular-eslint/template` rules that `templateDefaults` enables (`angularEslintTemplateRules`)
@@ -44,13 +44,14 @@ A rule that uses type information sets `meta.docs.requiresTypeChecking: true`, s
 
 The plugin does not export `configs` (no `recommended`, no `all`). Every rule imposes a strict constraint, and users should know what they enable. Do not add preset config objects.
 
-There are three functions on the plugin object (and named exports) that return flat config objects without a `files` key:
+There are four functions on the plugin object (and named exports) that return flat config objects without a `files` key:
 
 - `configure(settings)` enables only the chosen rules.
 - `defaults(overrides?)` enables every rule in `tsRules`, every core rule in `coreRules`, and every `@angular-eslint` rule in `angularEslintRules` with its default options. `overrides` changes the options of a rule, or leaves it out with `false`.
 - `templateDefaults(overrides?)` enables every rule in `templateRules` and every `@angular-eslint/template` rule in `angularEslintTemplateRules` for template files (`**/*.html` and inline templates extracted by `processInlineTemplates`), because template rules require `@angular-eslint/template-parser` and cannot live in `configure()` or `defaults()`.
+- `cssDefaults(overrides?)` enables every rule in `cssRules` for stylesheets, because CSS rules require the `css/css` language of `@eslint/css` and cannot live in `configure()`, `defaults()` or `templateDefaults()`.
 
-Adding a rule to `tsRules`, a core rule to `coreRules`, or an `@angular-eslint` rule to `angularEslintRules` reaches `configure` and `defaults` automatically; adding a rule to `templateRules` or an `@angular-eslint/template` rule to `angularEslintTemplateRules` reaches `templateDefaults` automatically. Do not list rule names by hand in those functions.
+Adding a rule to `tsRules`, a core rule to `coreRules`, or an `@angular-eslint` rule to `angularEslintRules` reaches `configure` and `defaults` automatically; adding a rule to `templateRules` or an `@angular-eslint/template` rule to `angularEslintTemplateRules` reaches `templateDefaults` automatically; adding a rule to `cssRules` reaches `cssDefaults` automatically. Do not list rule names by hand in those functions.
 
 ## `configure`
 
@@ -75,6 +76,16 @@ To add one, append its name (without the `@angular-eslint/` prefix) to `angularE
 ### Template rules
 
 A plugin rule that lints Angular templates goes in `templateRules` in `src/plugin-rules.ts`, not in `tsRules`: it needs `@angular-eslint/template-parser`, so `configure` and `defaults` (used for `.ts` files) do not accept it, and `templateDefaults` enables it under `stoic-angular/<name>` with an unprefixed override key. `templateDefaults` always registers `stoic-angular` with the same plugin object as `defaults`, so a `**/*.ts` block and a `**/*.html` block can both register it. Test the rule with `RuleTester` and `languageOptions: { parser: angular.templateParser }` (from `angular-eslint`), parse samples to check the node shapes instead of assuming them, and record it as unsupported in `docs/oxlint-compatibility.md`, because oxlint lints neither `.html` files nor inline templates.
+
+### CSS rules
+
+A plugin rule that lints stylesheets goes in `cssRules` in `src/plugin-rules.ts`, in `src/rules/css/`. It runs on the `css/css` language of `@eslint/css` (CSSTree AST), so `configure`, `defaults` and `templateDefaults` do not accept it, and `cssDefaults` enables it under `stoic-angular/<name>` with an unprefixed override key.
+
+- `@eslint/css` is an optional peer dependency (`peerDependenciesMeta`) and a devDependency. `dist/index.js` must load without it: a CSS rule imports `@eslint/css` only with `import type`, reads the lexer from `context.sourceCode.lexer`, and is exported with the local `CssRuleModule` type so that the published declarations do not reference `@eslint/css` either.
+- `cssDefaults()` registers only `stoic-angular`. It does not register the `css` plugin, set `language`, or enable `@eslint/css` rules; the user's `**/*.css` block does.
+- Write the rule as a `CSSRuleDefinition` with `meta.languages: ['css/css']` and `meta.docs.url` pointing to its page in `docs/rules/`. ESLint then rejects the rule in a block that is not `css/css`.
+- Use the CSSTree lexer (`matchProperty`, `matchAtruleDescriptor`, `getProperty`, `getType`) to tell value types apart instead of hand-written lists, and run samples through `@eslint/css` to check the node shapes instead of assuming them (for example, a `var()` fallback is a `Raw` node, and `@supports (color: red)` contains a `Declaration` in its prelude). To look inside a `Raw` node, parse it with `sourceCode.lexer.syntax.parse`, the parser `@eslint/css` built the lexer from, with `positions` and the node's start `offset`, `line` and `column`, so that reports point into the original source; do not import `@eslint/css-tree`. A custom property value is also a `Raw` node.
+- Test the rule with ESLint's `RuleTester` and `{ plugins: { css }, language: 'css/css' }`, cover it in `src/configure.spec.ts` and `test/smoke/smoke.spec.ts`, and record it as unsupported in `docs/oxlint-compatibility.md`, because oxlint does not lint `.css` files.
 
 ### `@angular-eslint/template` rules
 

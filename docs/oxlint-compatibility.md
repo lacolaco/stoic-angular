@@ -18,6 +18,7 @@ Verified with oxlint 1.86.0 (JS plugins, alpha) on Node.js 22. The built plugin 
 | `no-declarable-suffix` | yes | `ClassDeclaration` and named `ClassExpression` decorators and identifiers, `sourceCode.getScope` with import bindings |
 | `no-else` | yes | `sourceCode.getFirstToken` |
 | `no-extra-exports` | yes | `Program:exit`, export declarations and specifiers, `sourceCode.ast` import declarations, `sourceCode.getScope` with type and import bindings |
+| `no-hardcoded-color` | no (unsupported) | `Declaration` nodes and `sourceCode.lexer` from the `css/css` language of `@eslint/css` |
 | `no-inline-styles` | yes | `Decorator > CallExpression > ObjectExpression > Property` selector, `sourceCode.ast` import declarations |
 | `no-inline-union` | yes | `TSUnionType` visitor, parent chain walk |
 | `no-legacy-animations` | yes | `ImportDeclaration`, `ExportNamedDeclaration`, `ExportAllDeclaration`, `ImportExpression`, `TSImportType` |
@@ -41,6 +42,7 @@ Other findings:
   - `@angular-eslint/prefer-service-decorator`: runs, reports `@Injectable({ providedIn: 'root' })`, and supports `--fix` to rewrite it to `@Service()` and update the `@angular/core` import.
   - `@angular-eslint/no-pipe-impure`: runs and reports `pure: false` on `@Pipe`.
 - `require-form-root` is a template rule and is **unsupported** in oxlint. oxlint does not lint `.html` files (`No files found to lint`) and does not extract inline templates, so with `stoic-angular/require-form-root` enabled it loads without an error and reports nothing on a `.ts` file whose inline template violates the rule (verified in `test/oxlint/oxlint.spec.ts`). It is not enabled in `test/oxlint/.oxlintrc.json`.
+- `no-hardcoded-color` is a CSS rule and is **unsupported** in oxlint. oxlint does not lint `.css` files (`No files found to lint`). oxlint ignores the rule's `meta.languages: ['css/css']`, so with `stoic-angular/no-hardcoded-color` enabled for a `.ts` file the rule runs and fails with `Error running JS plugin` because the source code has no CSS lexer (verified in `test/oxlint/oxlint.spec.ts`). ESLint rejects the same configuration with `The following rules do not support the language "js/js"`. It is not enabled in `test/oxlint/.oxlintrc.json`. `dist/index.js` does not import `@eslint/css` at runtime, so loading `stoic-angular` in oxlint does not need it.
 - Importing `@angular-eslint/eslint-plugin-template` from `dist/index.js` does not break loading `stoic-angular` in oxlint, and `@angular-eslint/template/prefer-self-closing-tags` is not re-exported in `stoic-angular`'s `rules` object. `@angular-eslint/template/prefer-self-closing-tags` is **unsupported** in oxlint: oxlint does not lint `.html` files (`No files found to lint`), and it does not support custom parsers (`@angular-eslint/template-parser`) or ESLint processors (`processInlineTemplates`), so running the rule against `.ts` files fails with `You have used a rule which requires '@angular-eslint/template-parser' to be used as the 'parser' in your ESLint config.` (verified in `test/oxlint/oxlint.spec.ts`).
 
 ## How to verify

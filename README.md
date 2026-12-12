@@ -10,6 +10,12 @@ pnpm add -D eslint-plugin-stoic-angular @angular-eslint/eslint-plugin @angular-e
 
 It requires ESLint 10 (`eslint@^10.0.0`), `@angular-eslint/eslint-plugin@^22.0.0`, `@angular-eslint/eslint-plugin-template@^22.0.0`, and TypeScript (`>=4.8.4 <6.1.0`) as peer dependencies.
 
+To lint stylesheets with the CSS rules, also install `@eslint/css` (`^2.0.0`), an optional peer dependency. The plugin loads without it when you do not lint CSS.
+
+```sh
+pnpm add -D @eslint/css
+```
+
 ## Usage
 
 ### ESLint
@@ -19,12 +25,15 @@ The plugin has no preset config objects (no `configs`). It exposes functions tha
 - `defaults(overrides?)` enables every TypeScript rule at once — plugin rules, [core rules](#core-rules), and [@angular-eslint rules](#angular-eslint-rules) alike — with the default options. Use it to adopt the whole discipline and then change or remove what does not fit.
 - `configure(settings)` enables only the rules you list. Use it to adopt the rules one by one, so that every constraint in your project is one you chose.
 - `templateDefaults(overrides?)` enables every template rule for Angular templates and inline templates: the plugin's template rules ([`require-form-root`](docs/rules/require-form-root.md)) and the [@angular-eslint/template rules](#angular-eslinttemplate-rules) (`@angular-eslint/template/prefer-self-closing-tags`).
+- `cssDefaults(overrides?)` enables every CSS rule for stylesheets: [`no-hardcoded-color`](docs/rules/no-hardcoded-color.md).
 
 `defaults()` and `configure()` register `stoic-angular` and register `@angular-eslint` when they enable an Angular ESLint rule. Use unprefixed names for Stoic Angular and ESLint core rules, and full `@angular-eslint/<name>` keys for Angular ESLint rules.
 
 `templateDefaults()` registers `stoic-angular` and registers `@angular-eslint/template` when it enables an Angular ESLint template rule. Use unprefixed names for Stoic Angular template rules and full `@angular-eslint/template/<name>` keys for Angular ESLint template rules.
 
-All three functions enable rules at the `error` severity. TypeScript configs reject unknown keys.
+`cssDefaults()` registers `stoic-angular` only. Use unprefixed names for Stoic Angular CSS rules.
+
+All four functions enable rules at the `error` severity. TypeScript configs reject unknown keys.
 
 #### `defaults`
 
@@ -70,6 +79,7 @@ export default defineConfig({
 - The same call also enables the ESLint core rules listed under [Core rules](#core-rules). Their keys have no prefix, and they are enabled under their own names (`no-nested-ternary`, not `stoic-angular/no-nested-ternary`).
 - The same call also enables the `@angular-eslint` rules listed under [@angular-eslint rules](#angular-eslint-rules) using their full names (`@angular-eslint/prefer-signals`). When at least one is enabled, the returned config also registers the `@angular-eslint` plugin using the same object from `@angular-eslint/eslint-plugin` so it can be combined with `angular-eslint` configs without redefining the plugin.
 - Template rules such as `require-form-root` are not accepted. They need the template parser, so [`templateDefaults()`](#templatedefaults) enables them.
+- CSS rules such as `no-hardcoded-color` are not accepted. They need the `css/css` language, so [`cssDefaults()`](#cssdefaults) enables them.
 
 #### `templateDefaults`
 
@@ -98,9 +108,45 @@ export default defineConfig(
 - It registers `stoic-angular` with the same plugin object as `defaults()` and `configure()`, so the `**/*.ts` block and the `**/*.html` block can both register it.
 - Pass `false` for a rule to leave it out, for example `stoicAngular.templateDefaults({ 'require-form-root': false, '@angular-eslint/template/prefer-self-closing-tags': false })`.
 
+#### `cssDefaults`
+
+CSS rules run on the `css/css` language of [`@eslint/css`](https://github.com/eslint/css), so they live in a separate config block for `**/*.css` rather than in `defaults()`, `configure()`, or `templateDefaults()`. Register the `css` plugin and set `language: 'css/css'` in that block, and add `stoicAngular.cssDefaults()` to its `extends`:
+
+```js
+// eslint.config.js
+import css from '@eslint/css';
+import angular from 'angular-eslint';
+import { defineConfig } from 'eslint/config';
+import stoicAngular from 'eslint-plugin-stoic-angular';
+
+export default defineConfig(
+  {
+    files: ['**/*.ts'],
+    extends: [...angular.configs.tsRecommended, stoicAngular.defaults()],
+    processor: angular.processInlineTemplates,
+  },
+  {
+    files: ['**/*.html'],
+    extends: [...angular.configs.templateRecommended, stoicAngular.templateDefaults()],
+  },
+  {
+    files: ['**/*.css'],
+    plugins: { css },
+    language: 'css/css',
+    extends: [stoicAngular.cssDefaults()],
+  },
+);
+```
+
+- `cssDefaults()` returns `{ plugins, rules }` without `files`, `language`, or the `css` plugin, so that the plugin loads without `@eslint/css` installed. The `**/*.css` block supplies them.
+- The CSS rules apply to every stylesheet the block matches: global stylesheets such as `src/styles.css` and the component stylesheets referenced by `styleUrl`. Inline `styles` are forbidden by [`no-inline-styles`](docs/rules/no-inline-styles.md).
+- It enables no `@eslint/css` rules. Add `css.configs.recommended` or individual `css/<name>` rules to the block if you want them.
+- ESLint rejects a CSS rule enabled for a file that is not parsed as `css/css` (`The following rules do not support the language "js/js"`), so keep `cssDefaults()` out of the `**/*.ts` and `**/*.html` blocks.
+- Pass `false` for a rule to leave it out, for example `stoicAngular.cssDefaults({ 'no-hardcoded-color': false })`.
+
 #### Limit the files
 
-`defaults()`, `configure()`, and `templateDefaults()` return `{ plugins, rules }` without `files`, so on their own they apply to every file that ESLint lints. Narrow them with `files` and `ignores` on the `defineConfig` entry, for example to lint only `src/` and skip the specs:
+`defaults()`, `configure()`, `templateDefaults()`, and `cssDefaults()` return `{ plugins, rules }` without `files`, so on their own they apply to every file that ESLint lints. Narrow them with `files` and `ignores` on the `defineConfig` entry, for example to lint only `src/` and skip the specs:
 
 ```js
 export default defineConfig({
@@ -120,6 +166,21 @@ export default [
     files: ['src/**/*.ts'],
     ignores: ['**/*.spec.ts'],
     languageOptions: { parser: tsParser },
+  },
+];
+```
+
+For `cssDefaults()`, merge the `css` plugin into the returned `plugins` instead of replacing them:
+
+```js
+const cssConfig = stoicAngular.cssDefaults();
+
+export default [
+  {
+    ...cssConfig,
+    files: ['**/*.css'],
+    plugins: { ...cssConfig.plugins, css },
+    language: 'css/css',
   },
 ];
 ```
@@ -154,7 +215,7 @@ To limit the files, enable the rules in `overrides` with `files`. `ignorePattern
 }
 ```
 
-Template rules (`require-form-root`) do not run under oxlint, because oxlint lints neither `.html` files nor inline templates. See [oxlint compatibility](docs/oxlint-compatibility.md) for what has been verified.
+Template rules (`require-form-root`) do not run under oxlint, because oxlint lints neither `.html` files nor inline templates. CSS rules (`no-hardcoded-color`) do not run under oxlint either, because oxlint does not lint `.css` files. See [oxlint compatibility](docs/oxlint-compatibility.md) for what has been verified.
 
 ## Rules
 
@@ -176,6 +237,7 @@ Template rules (`require-form-root`) do not run under oxlint, because oxlint lin
 | [no-declarable-suffix](docs/rules/no-declarable-suffix.md)               | Forbids Component and Directive suffixes on Angular component and directive class names.                                                                                       |    |
 | [no-else](docs/rules/no-else.md)                                         | Disallows combining if and else.                                                                                                                                               |    |
 | [no-extra-exports](docs/rules/no-extra-exports.md)                       | Requires a file that exports a class decorated with an Angular decorator to export nothing else but types.                                                                     |    |
+| [no-hardcoded-color](docs/rules/no-hardcoded-color.md)                   | Forbids hardcoded colors outside custom property declarations and named colors everywhere, and requires CSS variables referenced with var() instead.                           |    |
 | [no-inline-styles](docs/rules/no-inline-styles.md)                       | Forbids inline styles in Angular components and requires external CSS files referenced by styleUrl or styleUrls instead.                                                       |    |
 | [no-inline-union](docs/rules/no-inline-union.md)                         | Requires union types to be written only inside type alias declarations.                                                                                                        |    |
 | [no-legacy-animations](docs/rules/no-legacy-animations.md)               | Forbids importing legacy Angular animation APIs and requires native CSS with animate.enter / animate.leave instead.                                                            |    |
@@ -189,7 +251,7 @@ Template rules (`require-form-root`) do not run under oxlint, because oxlint lin
 
 <!-- end auto-generated rules list -->
 
-`require-form-root` is a template rule: [`templateDefaults()`](#templatedefaults) enables it, and `defaults()` and `configure()` do not accept it. The other rules lint TypeScript files.
+`require-form-root` is a template rule: [`templateDefaults()`](#templatedefaults) enables it, and `defaults()` and `configure()` do not accept it. `no-hardcoded-color` is a CSS rule: [`cssDefaults()`](#cssdefaults) enables it, and `defaults()`, `configure()`, and `templateDefaults()` do not accept it. The other rules lint TypeScript files.
 
 ## Core rules
 
