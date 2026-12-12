@@ -25,6 +25,7 @@ In those places the rule reports every `<named-color>` keyword instead, with a s
 
 - A custom property value has no known syntax, so any identifier spelled like a named color counts, in any letter case, wherever it appears in the value: `--accent: red`, `--shadow: 0 0 2px black`, `--mix: color-mix(in srgb, red, #00f)`, `--accent: var(--brand, red)`, and `--animation: red 1s`.
 - Strings and `url()` are not checked: `--label: "red"` and `--mask: url(#red)` are allowed.
+- A `{}` block inside a custom property value or a `var()` fallback is checked like the rest of the value: `--a: { x: red }` reports `red`.
 - `transparent` is not a `<named-color>` (CSS Color 4 defines `<color-base> = <hex-color> | <color-function> | <named-color> | transparent`), so `--clear: transparent` is allowed. `currentColor` and system colors are allowed too.
 
 A token gets at most one report: outside variables a named color is reported as a hardcoded color, and inside variables as a named color.

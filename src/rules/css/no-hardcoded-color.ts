@@ -19,6 +19,9 @@ interface ColorVocabulary {
 
 const vocabularies = new WeakMap<Lexer, ColorVocabulary>();
 
+/** CSSTree token types of `:` (16), `;` (17), `{` (23) and `}` (24), which separate the parts of a `{}` block */
+const BLOCK_TOKEN_TYPES: ReadonlySet<number> = new Set([16, 17, 23, 24]);
+
 function forEachChild(syntax: SyntaxNode, callback: (child: SyntaxNode) => void): void {
   if (syntax.type === 'Group') syntax.terms.forEach(callback);
   if (syntax.type === 'Multiplier') callback(syntax.term);
@@ -108,10 +111,24 @@ const rule: CSSRuleDefinition<{ RuleOptions: []; MessageIds: 'noHardcodedColor' 
     const parser = lexer.syntax;
     if (!parser) throw new Error('no-hardcoded-color needs a CSSTree lexer created from a syntax, as @eslint/css provides');
 
+    /**
+     * Replaces the `{`, `}`, `:` and `;` tokens of raw text with spaces of the same length. A custom property value or a
+     * var() fallback may hold a `{}` block, which the value parser rejects; blanking these tokens keeps the identifiers,
+     * hashes and functions inside the block at their original offsets.
+     */
+    const blankBlockTokens = (text: string): string => {
+      const characters = text.split('');
+      parser.tokenize(text, (type: number, startOffset: number, endOffset: number) => {
+        if (!BLOCK_TOKEN_TYPES.has(type)) return;
+        for (let index = startOffset; index < endOffset; index += 1) characters[index] = ' ';
+      });
+      return characters.join('');
+    };
+
     /** Parses a custom property value or a var() fallback, which @eslint/css keeps as raw text, into value nodes located in the original source */
     const parseRaw = (raw: Raw): readonly CssNode[] => {
       const { start } = raw.loc!;
-      const value = parser.parse(raw.value, {
+      const value = parser.parse(blankBlockTokens(raw.value), {
         context: 'value',
         positions: true,
         offset: start.offset,

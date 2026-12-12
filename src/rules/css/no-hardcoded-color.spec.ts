@@ -19,6 +19,8 @@ function namedErrorsFor(...values: string[]) {
 
 tester.run('no-hardcoded-color', noHardcodedColor, {
   valid: [
+    { name: 'A {} block in a custom property with hex and function values', code: ':root { --a: { color: #fff; background: rgb(0 0 0) }; }' },
+    { name: 'An empty {} block in a custom property', code: ':root { --a: {}; }' },
     { name: 'A var() reference', code: 'a { color: var(--accent); }' },
     { name: 'A var() reference with a var() fallback', code: 'a { color: var(--accent, var(--fallback)); }' },
     { name: 'A hex color in a custom property declaration', code: ':root { --accent: #f00; }' },
@@ -96,6 +98,21 @@ tester.run('no-hardcoded-color', noHardcodedColor, {
     },
   ],
   invalid: [
+    {
+      name: 'A named color in a {} block of a custom property',
+      code: ':root { --a: { x: red }; }',
+      errors: [{ messageId: 'noNamedColor', data: { value: 'red' }, line: 1, column: 19, endColumn: 22 }],
+    },
+    {
+      name: 'A named color in a {} block of a var() fallback in a custom property',
+      code: ':root { --a: var(--b, { x: red }); }',
+      errors: [{ messageId: 'noNamedColor', data: { value: 'red' }, line: 1, column: 28, endColumn: 31 }],
+    },
+    {
+      name: 'A hex color in a {} block of a var() fallback',
+      code: 'a { color: var(--a, { x: #fff }); }',
+      errors: [{ messageId: 'noHardcodedColor', data: { value: '#fff' }, line: 1, column: 26, endColumn: 30 }],
+    },
     { name: 'A three-digit hex color', code: 'a { color: #fff; }', errors: errorsFor('#fff') },
     { name: 'A six-digit hex color', code: 'a { color: #ffffff; }', errors: errorsFor('#ffffff') },
     { name: 'An eight-digit hex color with alpha', code: 'a { color: #ffffff80; }', errors: errorsFor('#ffffff80') },
