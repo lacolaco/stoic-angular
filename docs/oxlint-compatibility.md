@@ -17,7 +17,7 @@ Verified with oxlint 1.86.0 (JS plugins, alpha) on Node.js 22. The built plugin 
 | `no-declarable-http-client` | yes | `CallExpression` and constructor `MethodDefinition` nodes, `sourceCode.getScope` import bindings |
 | `no-declarable-suffix` | yes | `ClassDeclaration` and named `ClassExpression` decorators and identifiers, `sourceCode.getScope` with import bindings |
 | `no-else` | yes | `sourceCode.getFirstToken` |
-| `no-extra-exports` | yes | `Program:exit`, export declarations and specifiers, `sourceCode.ast` import declarations |
+| `no-extra-exports` | yes | `Program:exit`, export declarations and specifiers, `sourceCode.ast` import declarations, `sourceCode.getScope` with type and import bindings |
 | `no-inline-styles` | yes | `Decorator > CallExpression > ObjectExpression > Property` selector, `sourceCode.ast` import declarations |
 | `no-inline-union` | yes | `TSUnionType` visitor, parent chain walk |
 | `no-legacy-animations` | yes | `ImportDeclaration`, `ExportNamedDeclaration`, `ExportAllDeclaration`, `ImportExpression`, `TSImportType` |

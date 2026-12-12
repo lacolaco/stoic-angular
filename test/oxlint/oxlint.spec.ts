@@ -139,13 +139,13 @@ describe('oxlint jsPlugins compatibility', () => {
     expect(reports).toHaveLength(1);
   });
 
-  it('reports no-extra-exports for each export besides the first decorated class', () => {
+  it('reports no-extra-exports for each value export besides the first decorated class', () => {
     const reports = diagnostics.filter(
       (d) =>
         d.code === 'stoic-angular(no-extra-exports)' &&
         d.filename.startsWith('fixtures/no-extra-exports/'),
     );
-    expect(reports).toHaveLength(2);
+    expect(reports).toHaveLength(1);
   });
 
   it('reports no-inline-styles', () => {
