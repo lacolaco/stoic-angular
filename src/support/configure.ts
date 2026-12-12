@@ -6,6 +6,7 @@ import type {
   ANGULAR_ESLINT_TEMPLATE_NAMESPACE,
   AngularEslintTemplatePluginRules,
 } from '../angular-eslint-template-rules.js';
+import type { ESLINT_CSS_NAMESPACE, EslintCssRuleName, EslintCssRuleOptions } from '../eslint-css-rules.js';
 
 /** The first option of a rule, read from the `Options` type argument of its `RuleModule` */
 type FirstOption<Rule> =
@@ -57,10 +58,13 @@ export type ConfigureSettings<
   >;
 } & NoNameOverlap<Rules, CoreName | AngularEslintSettingKey<AngularEslintName>>;
 
-/** External plugin whose chosen rules are offered under their full `<namespace>/<name>` keys */
+/**
+ * External plugin whose chosen rules are offered under their full `<namespace>/<name>` keys.
+ * Without `plugin`, the rules are enabled but the plugin is not registered, and the user's config block registers it.
+ */
 export interface ExternalPlugin {
   namespace: string;
-  plugin: object;
+  plugin?: object;
   ruleKeys: readonly string[];
 }
 
@@ -77,7 +81,7 @@ export function buildConfig(
   for (const [name, setting] of Object.entries(settings)) {
     if (setting === undefined) continue;
     const external = externalPlugins.find((entry) => entry.ruleKeys.includes(name));
-    if (external) {
+    if (external?.plugin) {
       plugins[external.namespace] = external.plugin as ESLint.Plugin;
     }
     const key = coreRuleNames.includes(name) || external ? name : `${pluginName}/${name}`;
@@ -133,9 +137,14 @@ export type TemplateDefaultsOverrides<
     | false;
 };
 
-/** Keys are plugin CSS rule names. A value is `true` (enabled) or `false`, which leaves the rule out. A rule that is not listed stays enabled. */
-export type CssDefaultsOverrides<CssRules> = {
+/**
+ * Keys are plugin CSS rule names and the full names of the chosen `@eslint/css` rules. A value is `true` (enabled with the default options),
+ * the first option of the rule, or `false`, which leaves the rule out. A rule that is not listed stays enabled with its default options.
+ */
+export type CssDefaultsOverrides<CssRules, EslintCssName extends EslintCssRuleName = never> = {
   [Name in keyof CssRules]?: RuleSetting<CssRules[Name]> | false;
+} & {
+  [Name in EslintCssName as `${typeof ESLINT_CSS_NAMESPACE}/${Name}`]?: true | EslintCssRuleOptions[Name] | false;
 };
 
 /**

@@ -25,13 +25,13 @@ The plugin has no preset config objects (no `configs`). It exposes functions tha
 - `defaults(overrides?)` enables every TypeScript rule at once — plugin rules, [core rules](#core-rules), and [@angular-eslint rules](#angular-eslint-rules) alike — with the default options. Use it to adopt the whole discipline and then change or remove what does not fit.
 - `configure(settings)` enables only the rules you list. Use it to adopt the rules one by one, so that every constraint in your project is one you chose.
 - `templateDefaults(overrides?)` enables every template rule for Angular templates and inline templates: the plugin's template rules ([`require-form-root`](docs/rules/require-form-root.md)) and the [@angular-eslint/template rules](#angular-eslinttemplate-rules) (`@angular-eslint/template/prefer-self-closing-tags`).
-- `cssDefaults(overrides?)` enables every CSS rule for stylesheets: [`no-hardcoded-color`](docs/rules/no-hardcoded-color.md).
+- `cssDefaults(overrides?)` enables every CSS rule for stylesheets: the plugin's CSS rules ([`no-hardcoded-color`](docs/rules/no-hardcoded-color.md)) and the [@eslint/css rules](#eslintcss-rules) (`css/use-layers` and `css/no-important`).
 
 `defaults()` and `configure()` register `stoic-angular` and register `@angular-eslint` when they enable an Angular ESLint rule. Use unprefixed names for Stoic Angular and ESLint core rules, and full `@angular-eslint/<name>` keys for Angular ESLint rules.
 
 `templateDefaults()` registers `stoic-angular` and registers `@angular-eslint/template` when it enables an Angular ESLint template rule. Use unprefixed names for Stoic Angular template rules and full `@angular-eslint/template/<name>` keys for Angular ESLint template rules.
 
-`cssDefaults()` registers `stoic-angular` only. Use unprefixed names for Stoic Angular CSS rules.
+`cssDefaults()` registers `stoic-angular` only; the `**/*.css` block registers `@eslint/css` as `css`. Use unprefixed names for Stoic Angular CSS rules and full `css/<name>` keys for `@eslint/css` rules.
 
 All four functions enable rules at the `error` severity. TypeScript configs reject unknown keys.
 
@@ -110,7 +110,7 @@ export default defineConfig(
 
 #### `cssDefaults`
 
-CSS rules run on the `css/css` language of [`@eslint/css`](https://github.com/eslint/css), so they live in a separate config block for `**/*.css` rather than in `defaults()`, `configure()`, or `templateDefaults()`. Register the `css` plugin and set `language: 'css/css'` in that block, and add `stoicAngular.cssDefaults()` to its `extends`:
+CSS rules run on the `css/css` language of [`@eslint/css`](https://github.com/eslint/css), so they live in a separate config block for `**/*.css` rather than in `defaults()`, `configure()`, or `templateDefaults()`. Register the `css` plugin under the name `css` and set `language: 'css/css'` in that block, and add `stoicAngular.cssDefaults()` to its `extends`:
 
 ```js
 // eslint.config.js
@@ -139,10 +139,33 @@ export default defineConfig(
 ```
 
 - `cssDefaults()` returns `{ plugins, rules }` without `files`, `language`, or the `css` plugin, so that the plugin loads without `@eslint/css` installed. The `**/*.css` block supplies them.
+- It enables the [@eslint/css rules](#eslintcss-rules) under `css/<name>`, so the block must register `@eslint/css` under the name `css`. Under another name, ESLint stops with `Key "css/use-layers": Could not find plugin "css" in configuration.`
 - The CSS rules apply to every stylesheet the block matches: global stylesheets such as `src/styles.css` and the component stylesheets referenced by `styleUrl`. Inline `styles` are forbidden by [`no-inline-styles`](docs/rules/no-inline-styles.md).
-- It enables no `@eslint/css` rules. Add `css.configs.recommended` or individual `css/<name>` rules to the block if you want them.
+- `css/use-layers` requires every style rule to be in a named cascade layer and every `@import` to have `layer()`, and `css/no-important` forbids `!important`. Order the layers instead of raising the importance of a declaration. Angular keeps `@layer` blocks in global and component stylesheets:
+
+  ```css
+  /* src/styles.css */
+  @layer base, components;
+
+  @layer base {
+    :root {
+      --text: #333;
+    }
+  }
+  ```
+
+  ```css
+  /* title.css */
+  @layer components {
+    .title {
+      color: var(--text);
+    }
+  }
+  ```
+
+- You can add `css.configs.recommended` or other `css/<name>` rules to the block.
 - ESLint rejects a CSS rule enabled for a file that is not parsed as `css/css` (`The following rules do not support the language "js/js"`), so keep `cssDefaults()` out of the `**/*.ts` and `**/*.html` blocks.
-- Pass `false` for a rule to leave it out, for example `stoicAngular.cssDefaults({ 'no-hardcoded-color': false })`.
+- Pass `false` for a rule to leave it out, for example `stoicAngular.cssDefaults({ 'no-hardcoded-color': false, 'css/no-important': false })`, or the first option of a rule to override its defaults, for example `stoicAngular.cssDefaults({ 'css/use-layers': { layerNamePattern: '^app-' } })`.
 
 #### Limit the files
 
@@ -280,6 +303,15 @@ To add another `@angular-eslint` rule in this repository, append its name (witho
 - [`@angular-eslint/template/prefer-self-closing-tags`](https://github.com/angular-eslint/angular-eslint/blob/main/packages/eslint-plugin-template/docs/rules/prefer-self-closing-tags.md): Requires self-closing tags for elements with a closing tag and no content (components, `<ng-content>`, and `<ng-template>`).
 
 To add another `@angular-eslint/template` rule in this repository, append its name (without the `@angular-eslint/template/` prefix) to `angularEslintTemplateRules` in `src/angular-eslint-template-rules.ts` and document it in this list.
+
+### `@eslint/css` rules
+
+`cssDefaults` enables the following `@eslint/css` rules under their full `css/<name>` keys. `@eslint/css` (`^2.0.0`) is an optional peer dependency, so `cssDefaults()` does not register it: the `**/*.css` block registers it as `css`.
+
+- [`css/use-layers`](https://github.com/eslint/css/blob/main/docs/rules/use-layers.md): Requires every style rule to be in a cascade layer, every layer to have a name, and every `@import` to have `layer()`. `true` keeps the rule's defaults (`allowUnnamedLayers: false`, `requireImportLayers: true`, no `layerNamePattern`); pass an option object to override them.
+- [`css/no-important`](https://github.com/eslint/css/blob/main/docs/rules/no-important.md): Disallows `!important`. Takes no options.
+
+To add another `@eslint/css` rule in this repository, append its name (without the `css/` prefix) to `eslintCssRules` and its first option to `EslintCssRuleOptions` in `src/eslint-css-rules.ts`, and document it in this list.
 
 ## License
 
