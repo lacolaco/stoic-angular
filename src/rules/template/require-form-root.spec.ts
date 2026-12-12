@@ -39,11 +39,15 @@ tester.run('require-form-root', requireFormRoot, {
     },
     {
       name: 'A form without formField descendants',
-      code: '<form (submit)="save()"><input name="q" /><button type="submit">Go</button></form>',
+      code: '<form role="search" action="/search"><input name="q" /><button type="submit">Go</button></form>',
     },
     {
-      name: 'A form with (ngSubmit) and no fields',
-      code: '<form (ngSubmit)="save()"></form>',
+      name: 'Other events on a form',
+      code: '<form [formRoot]="f" (reset)="clear()" (keydown.enter)="next()"><input [formField]="f.name" /></form>',
+    },
+    {
+      name: 'A submit binding on an element that is not a form',
+      code: '<app-dialog (submit)="save()"></app-dialog><button (click)="save()">Save</button>',
     },
     {
       name: 'A formField outside any form',
@@ -81,8 +85,36 @@ tester.run('require-form-root', requireFormRoot, {
   invalid: [
     {
       name: 'A direct [formField] child',
+      code: '<form><input [formField]="f.name" /></form>',
+      errors: [{ ...error, line: 1, column: 1, endLine: 1, endColumn: 7 }],
+    },
+    {
+      name: 'A (submit) binding on a form with formRoot',
+      code: '<form [formRoot]="f" (submit)="save()"><input [formField]="f.name" /></form>',
+      errors: [{ messageId: 'noSubmitBinding', data: { name: 'submit' }, line: 1, column: 22, endLine: 1, endColumn: 39 }],
+    },
+    {
+      name: 'A (submit) binding on a form without fields',
+      code: '<form (submit)="save()"><input name="q" /></form>',
+      errors: [{ messageId: 'noSubmitBinding', data: { name: 'submit' } }],
+    },
+    {
+      name: 'An (ngSubmit) binding on a form',
+      code: '<form (ngSubmit)="save()"></form>',
+      errors: [{ messageId: 'noSubmitBinding', data: { name: 'ngSubmit' } }],
+    },
+    {
+      name: 'An on-submit binding on a form',
+      code: '<form on-submit="save()"></form>',
+      errors: [{ messageId: 'noSubmitBinding', data: { name: 'submit' } }],
+    },
+    {
+      name: 'A (submit) binding and missing formRoot are both reported',
       code: '<form (submit)="save()"><input [formField]="f.name" /></form>',
-      errors: [{ ...error, line: 1, column: 1, endLine: 1, endColumn: 25 }],
+      errors: [
+        { ...error, line: 1, column: 1, endLine: 1, endColumn: 25 },
+        { messageId: 'noSubmitBinding', data: { name: 'submit' } },
+      ],
     },
     {
       name: 'A plain formField attribute',

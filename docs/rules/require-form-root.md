@@ -1,10 +1,10 @@
 # stoic-angular/require-form-root
 
-📝 Requires the formRoot directive on a form element that contains formField fields in Angular templates.
+📝 Requires the formRoot directive on a form element that contains formField fields and forbids submit bindings on form elements in Angular templates.
 
 <!-- end auto-generated rule header -->
 
-A Signal Forms `<form>` must submit through the `FormRoot` directive: every `<form>` that contains `[formField]` fields binds `[formRoot]`.
+A form must submit through the `FormRoot` directive: every `<form>` that contains `[formField]` fields binds `[formRoot]`, and no `<form>` binds `(submit)` or `(ngSubmit)`.
 
 This is a template rule. It runs on Angular templates parsed by `@angular-eslint/template-parser`, so `templateDefaults()` enables it, not `defaults()` or `configure()`. See [`templateDefaults`](../../README.md#templatedefaults).
 
@@ -20,7 +20,9 @@ The rule reports a `<form>` element that has, anywhere among its descendants, an
 - A `<form>` without `formField` descendants is not reported, and neither is a `formField` element outside any `<form>`.
 - A `<form>` nested in another `<form>` is invalid HTML. When it happens, each `<form>` is checked against its own descendants, so an outer `<form>` without `formRoot` is reported for the fields of an inner `<form>` too.
 
-The rule does not restrict `(submit)` or `(ngSubmit)` bindings. It has no options and provides no autofix.
+The rule also reports every `(submit)` and `(ngSubmit)` binding on a `<form>` element, including the `on-submit` form, whether or not the `<form>` has `formRoot` or `formField` descendants. The report is placed on the binding. Other events on a `<form>`, such as `(reset)`, and submit bindings on other elements are not reported.
+
+The rule has no options and provides no autofix.
 
 Limitation: the rule sees one template at a time. A `[formField]` inside the template of a child component (for example `<form><app-address-fields /></form>`) is not visible, so such a `<form>` is not reported.
 
@@ -32,6 +34,18 @@ Examples of incorrect code for this rule:
 <form (submit)="save()">
   <input [formField]="profileForm.name" />
   <button type="submit">Save</button>
+</form>
+```
+
+```html
+<form [formRoot]="profileForm" (submit)="save()">
+  <input [formField]="profileForm.name" />
+</form>
+```
+
+```html
+<form (ngSubmit)="search()">
+  <input name="q" />
 </form>
 ```
 
@@ -62,11 +76,30 @@ Examples of correct code for this rule:
 
 `FormRoot` (selector `form[formRoot]`, from `@angular/forms/signals`) connects a `<form>` element to a Signal Forms field tree. On the native `submit` event it calls `event.preventDefault()`, and when the form was created with a `submission` option it calls `submit()`, which marks every field as touched, skips the action while the form is invalid, tracks the submitting state, and applies the errors that the action returns to the fields.
 
-A `<form>` with `[formField]` fields but no `[formRoot]` bypasses that path. A hand-written `(submit)` handler has to repeat the touched marking, the validity check, the submitting state, and the error mapping, and a `<form>` without any handler performs a native submission that reloads the page.
+A `<form>` with `[formField]` fields but no `[formRoot]` bypasses that path, and so does a `(submit)` or `(ngSubmit)` handler, which runs whether or not the form is valid. A hand-written handler has to repeat the touched marking, the validity check, the submitting state, and the error mapping, and a `<form>` without any handler performs a native submission that reloads the page.
+
+## Instead of a submit binding
+
+Pass the submit handler to `form()` as the `submission` option and bind `[formRoot]`:
+
+```ts
+readonly profileForm = form(this.profile, {
+  submission: {
+    action: async () => this.save(),
+  },
+});
+```
+
+```html
+<form [formRoot]="profileForm">
+  <input [formField]="profileForm.name" />
+  <button type="submit">Save</button>
+</form>
+```
 
 ## Opting out
 
-To allow one `<form>` without `formRoot`, disable the rule for that element with an HTML comment and write the reason after `--`:
+To allow one `<form>` without `formRoot` or with a submit binding, disable the rule for that element with an HTML comment and write the reason after `--`:
 
 ```html
 <!-- eslint-disable-next-line stoic-angular/require-form-root -- reason -->

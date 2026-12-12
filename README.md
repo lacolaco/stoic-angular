@@ -185,7 +185,7 @@ Template rules (`require-form-root`) do not run under oxlint, because oxlint lin
 | [no-switch](docs/rules/no-switch.md)                                     | Disallows default in switch and requires every case to end with return.                                                                                                        |    |
 | [no-template-url](docs/rules/no-template-url.md)                         | Forbids templateUrl in Angular components and requires an inline template instead.                                                                                             | 🔧 |
 | [readonly-framework-field](docs/rules/readonly-framework-field.md)       | Requires class fields initialized by an Angular framework function to be readonly.                                                                                             |    |
-| [require-form-root](docs/rules/require-form-root.md)                     | Requires the formRoot directive on a form element that contains formField fields in Angular templates.                                                                         |    |
+| [require-form-root](docs/rules/require-form-root.md)                     | Requires the formRoot directive on a form element that contains formField fields and forbids submit bindings on form elements in Angular templates.                            |    |
 
 <!-- end auto-generated rules list -->
 
