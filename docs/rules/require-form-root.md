@@ -20,7 +20,7 @@ The rule reports a `<form>` element that has, anywhere among its descendants, an
 - A `<form>` without `formField` descendants is not reported, and neither is a `formField` element outside any `<form>`.
 - A `<form>` nested in another `<form>` is invalid HTML. When it happens, each `<form>` is checked against its own descendants, so an outer `<form>` without `formRoot` is reported for the fields of an inner `<form>` too.
 
-The rule also reports every `(submit)` and `(ngSubmit)` binding on a `<form>` element, including the `on-submit` form, whether or not the `<form>` has `formRoot` or `formField` descendants. The report is placed on the binding. Other events on a `<form>`, such as `(reset)`, and submit bindings on other elements are not reported.
+The rule also reports every `(submit)` and `(ngSubmit)` binding on a `<form>` element, including the `on-submit` form and global targets such as `(document:submit)` and `(window:submit)`, whether or not the `<form>` has `formRoot` or `formField` descendants. Each binding is reported on its own span. Other events on a `<form>`, such as `(reset)`, and submit bindings on other elements are not reported.
 
 The rule has no options and provides no autofix.
 

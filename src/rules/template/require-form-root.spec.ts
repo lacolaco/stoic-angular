@@ -104,6 +104,14 @@ tester.run('require-form-root', requireFormRoot, {
       errors: [{ messageId: 'noSubmitBinding', data: { name: 'ngSubmit' } }],
     },
     {
+      name: 'Global submit targets on a form',
+      code: '<form (document:submit)="a()" (window:submit)="b()"></form>',
+      errors: [
+        { messageId: 'noSubmitBinding', data: { name: 'submit' }, column: 7 },
+        { messageId: 'noSubmitBinding', data: { name: 'submit' }, column: 31 },
+      ],
+    },
+    {
       name: 'An on-submit binding on a form',
       code: '<form on-submit="save()"></form>',
       errors: [{ messageId: 'noSubmitBinding', data: { name: 'submit' } }],
