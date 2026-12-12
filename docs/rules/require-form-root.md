@@ -16,6 +16,7 @@ The rule reports a `<form>` element that has, anywhere among its descendants, an
 - A `<form>` carries `formRoot` when it has `[formRoot]="..."`, `bind-formRoot="..."`, or a plain `formRoot` attribute. The directive selector is `form[formRoot]`.
 - Descendants include elements inside control flow blocks (`@if`, `@else if`, `@else`, `@for`, `@empty`, `@switch`, `@case`, `@default`, `@defer`, `@placeholder`, `@loading`, `@error`), `<ng-template>`, `<ng-container>`, and elements with a structural directive such as `*ngIf`.
 - Bindings that do not apply the directive are ignored: `[attr.formField]`, `[class.formField]`, and `[attr.formRoot]` do not count.
+- The tag name is matched as written, like Angular's selector matching: `form[formRoot]` does not match `<FORM>` or `<Form>`, so the rule checks only lowercase `<form>` elements.
 - A `<form>` without `formField` descendants is not reported, and neither is a `formField` element outside any `<form>`.
 - A `<form>` nested in another `<form>` is invalid HTML. When it happens, each `<form>` is checked against its own descendants, so an outer `<form>` without `formRoot` is reported for the fields of an inner `<form>` too.
 

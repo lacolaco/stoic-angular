@@ -14,6 +14,10 @@ const error = { messageId: 'requireFormRoot' } as const;
 tester.run('require-form-root', requireFormRoot, {
   valid: [
     {
+      name: 'An uppercase FORM tag, which the form[formRoot] selector does not match',
+      code: '<FORM><input [formField]="f.name" /></FORM>',
+    },
+    {
       name: 'A form with [formRoot] and a direct [formField] child',
       code: '<form [formRoot]="profileForm"><input [formField]="profileForm.name" /></form>',
     },
