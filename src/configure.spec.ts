@@ -163,6 +163,16 @@ describe('configure', () => {
     expect(defaults({ 'no-pipe-injection': false }).rules).not.toHaveProperty(['stoic-angular/no-pipe-injection']);
   });
 
+  it('enables readonly-framework-field with only the severity', () => {
+    expect(configure({ 'readonly-framework-field': true }).rules).toEqual({
+      'stoic-angular/readonly-framework-field': 'error',
+    });
+    expect(defaults().rules).toHaveProperty(['stoic-angular/readonly-framework-field'], 'error');
+    expect(defaults({ 'readonly-framework-field': false }).rules).not.toHaveProperty([
+      'stoic-angular/readonly-framework-field',
+    ]);
+  });
+
   it('enables no-template-url with only the severity', () => {
     expect(configure({ 'no-template-url': true }).rules).toEqual({
       'stoic-angular/no-template-url': 'error',
@@ -544,6 +554,7 @@ describe('settings derived from rule definitions', () => {
       | 'no-pipe-injection'
       | 'no-switch'
       | 'no-template-url'
+      | 'readonly-framework-field'
       | 'no-nested-ternary'
       | 'complexity'
       | 'no-sequences'

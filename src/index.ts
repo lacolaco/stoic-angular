@@ -26,6 +26,7 @@ import { noLegacyForms } from './rules/angular/no-legacy-forms.js';
 import { noLegacyHttp } from './rules/angular/no-legacy-http.js';
 import { noPipeInjection } from './rules/angular/no-pipe-injection.js';
 import { noTemplateUrl } from './rules/angular/no-template-url.js';
+import { readonlyFrameworkField } from './rules/angular/readonly-framework-field.js';
 import { noClassInheritance } from './rules/classes/no-class-inheritance.js';
 import { callOrPass } from './rules/functions/call-or-pass.js';
 import { ifOnlyAtStart } from './rules/functions/if-only-at-start.js';
@@ -67,6 +68,7 @@ export const rules = {
   'no-pipe-injection': noPipeInjection,
   'no-switch': noSwitch,
   'no-template-url': noTemplateUrl,
+  'readonly-framework-field': readonlyFrameworkField,
 };
 
 const meta = { name: 'eslint-plugin-stoic-angular', version: pkg.version, namespace: 'stoic-angular' };

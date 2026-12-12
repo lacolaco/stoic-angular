@@ -182,6 +182,7 @@ See [oxlint compatibility](docs/oxlint-compatibility.md) for what has been verif
 | [no-pipe-injection](docs/rules/no-pipe-injection.md)                     | Forbids injecting or providing the built-in pipe classes of @angular/common.                                                                                                   |    |
 | [no-switch](docs/rules/no-switch.md)                                     | Disallows default in switch and requires every case to end with return.                                                                                                        |    |
 | [no-template-url](docs/rules/no-template-url.md)                         | Forbids templateUrl in Angular components and requires an inline template instead.                                                                                             | 🔧 |
+| [readonly-framework-field](docs/rules/readonly-framework-field.md)       | Requires class fields initialized by an Angular framework function to be readonly.                                                                                             |    |
 
 <!-- end auto-generated rules list -->
 
