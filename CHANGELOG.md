@@ -1,5 +1,28 @@
 # Changelog
 
+## [3.0.0](https://github.com/lacolaco/stoic-angular/compare/v2.0.0...v3.0.0) (2026-12-11)
+
+
+### ⚠ BREAKING CHANGES
+
+* @angular-eslint/eslint-plugin-template is now a required peer dependency.
+
+### Features
+
+* add the no-custom-pipe rule ([#56](https://github.com/lacolaco/stoic-angular/issues/56)) ([1b77c60](https://github.com/lacolaco/stoic-angular/commit/1b77c60e85cc0a55b220a255c10bc087766ee050))
+* add the no-declarable-http-client rule ([b89c7fc](https://github.com/lacolaco/stoic-angular/commit/b89c7fc3e62d9109d16530b5901397c3e568df44))
+* add the no-declarable-suffix rule ([#52](https://github.com/lacolaco/stoic-angular/issues/52)) ([7007630](https://github.com/lacolaco/stoic-angular/commit/7007630f71747a2782f2f13aaf058eaf5fab7ff8))
+* add the no-legacy-animations rule ([#53](https://github.com/lacolaco/stoic-angular/issues/53)) ([6f52e4c](https://github.com/lacolaco/stoic-angular/commit/6f52e4c12a1a47382bd99d4b24c2134194ca1199))
+* add the no-legacy-http rule ([#54](https://github.com/lacolaco/stoic-angular/issues/54)) ([8d993b5](https://github.com/lacolaco/stoic-angular/commit/8d993b570bc0e8608cc8dc4f5a6192b6e66523d0))
+* add the no-pipe-injection rule ([#59](https://github.com/lacolaco/stoic-angular/issues/59)) ([46ecd7c](https://github.com/lacolaco/stoic-angular/commit/46ecd7c3b0ab7e477b1970c9ecfa61cb6e9b036e))
+* enable @angular-eslint/template/prefer-self-closing-tags for templates ([#55](https://github.com/lacolaco/stoic-angular/issues/55)) ([0b1691b](https://github.com/lacolaco/stoic-angular/commit/0b1691b47ba124373a338a149c3bdfd37054d8de))
+* enable four more [@angular-eslint](https://github.com/angular-eslint) rules through defaults ([#51](https://github.com/lacolaco/stoic-angular/issues/51)) ([96a18dc](https://github.com/lacolaco/stoic-angular/commit/96a18dca363f2bf913169717142d9d4bcec2e80c))
+
+
+### Bug Fixes
+
+* decide no-declarable-http-client from imports without type information ([#64](https://github.com/lacolaco/stoic-angular/issues/64)) ([00c3363](https://github.com/lacolaco/stoic-angular/commit/00c33639a6f0a646b80a96b126950966fd347242))
+
 ## [2.0.0](https://github.com/lacolaco/stoic-angular/compare/v1.0.0...v2.0.0) (2026-12-10)
 
 
