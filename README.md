@@ -16,6 +16,26 @@ To lint stylesheets with the CSS rules, also install `@eslint/css` (`^2.0.0`), a
 pnpm add -D @eslint/css
 ```
 
+## Set up with an AI coding agent
+
+To have a coding agent add the plugin to an Angular project, give it a prompt like this one:
+
+```text
+Add eslint-plugin-stoic-angular to this Angular project.
+
+1. If the project has no ESLint setup, add it with `ng add angular-eslint`.
+2. Install eslint-plugin-stoic-angular and its peer dependencies with the
+   project's package manager. If the project's stylesheets are .css files,
+   also install @eslint/css.
+3. Read node_modules/eslint-plugin-stoic-angular/README.md and follow its
+   Usage section to update the flat config (eslint.config.js):
+   - stoicAngular.defaults() in the **/*.ts block, with
+     processor: angular.processInlineTemplates
+   - stoicAngular.templateDefaults() in the **/*.html block
+   - stoicAngular.cssDefaults() in a **/*.css block, for .css stylesheets
+4. Run ESLint and report the number of violations per rule.
+```
+
 ## Usage
 
 ### ESLint
@@ -163,6 +183,7 @@ export default defineConfig(
   }
   ```
 
+- In a CommonJS config, such as the one `ng add angular-eslint` generates, load the plugin with `const css = require('@eslint/css').default;`. `require('@eslint/css')` returns the module namespace, and ESLint stops with `Key "language": Could not find "css" in plugin "css".`
 - You can add `css.configs.recommended` or other `css/<name>` rules to the block.
 - ESLint rejects a CSS rule enabled for a file that is not parsed as `css/css` (`The following rules do not support the language "js/js"`), so keep `cssDefaults()` out of the `**/*.ts` and `**/*.html` blocks.
 - Pass `false` for a rule to leave it out, for example `stoicAngular.cssDefaults({ 'no-hardcoded-color': false, 'css/no-important': false })`, or the first option of a rule to override its defaults, for example `stoicAngular.cssDefaults({ 'css/use-layers': { layerNamePattern: '^app-' } })`.
