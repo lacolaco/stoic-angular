@@ -25,9 +25,10 @@ Everything in this repository and everything published from it is written in Eng
 
 ## Layout
 
-- `src/rules/<category>/`: one rule per file, with its spec next to it (currently `functions/`, `classes/`, `types/` and `angular/`)
+- `src/rules/<category>/`: one rule per file, with its spec next to it (currently `functions/`, `classes/`, `types/`, `angular/` and `template/`)
 - `src/support/`: shared helpers; every rule is created through `createRule` in `create-rule.ts`
-- `src/index.ts`: the plugin object (`meta`, `rules`, `configure`, `defaults`, and `templateDefaults`)
+- `src/plugin-rules.ts`: the plugin rules, split into `tsRules` (TypeScript rules) and `templateRules` (template rules, in `src/rules/template/`)
+- `src/index.ts`: the plugin object (`meta`, `rules`, `configure`, `defaults`, and `templateDefaults`); `rules` holds both `tsRules` and `templateRules`
 - `src/core-rules.ts`: the ESLint core rules that `configure` can enable (`coreRules`)
 - `src/angular-eslint-rules.ts`: the `@angular-eslint` rules that `configure` and `defaults` can enable (`angularEslintRules`)
 - `src/angular-eslint-template-rules.ts`: the `@angular-eslint/template` rules that `templateDefaults` enables (`angularEslintTemplateRules`)
@@ -46,14 +47,14 @@ The plugin does not export `configs` (no `recommended`, no `all`). Every rule im
 There are three functions on the plugin object (and named exports) that return flat config objects without a `files` key:
 
 - `configure(settings)` enables only the chosen rules.
-- `defaults(overrides?)` enables every plugin rule, every core rule in `coreRules`, and every `@angular-eslint` rule in `angularEslintRules` with its default options. `overrides` changes the options of a rule, or leaves it out with `false`.
-- `templateDefaults(overrides?)` enables every `@angular-eslint/template` rule in `angularEslintTemplateRules` for template files (`**/*.html` and inline templates extracted by `processInlineTemplates`), because template rules require `@angular-eslint/template-parser` and cannot live in `configure()` or `defaults()`.
+- `defaults(overrides?)` enables every rule in `tsRules`, every core rule in `coreRules`, and every `@angular-eslint` rule in `angularEslintRules` with its default options. `overrides` changes the options of a rule, or leaves it out with `false`.
+- `templateDefaults(overrides?)` enables every rule in `templateRules` and every `@angular-eslint/template` rule in `angularEslintTemplateRules` for template files (`**/*.html` and inline templates extracted by `processInlineTemplates`), because template rules require `@angular-eslint/template-parser` and cannot live in `configure()` or `defaults()`.
 
-Adding a rule to `rules`, a core rule to `coreRules`, or an `@angular-eslint` rule to `angularEslintRules` reaches `configure` and `defaults` automatically; adding a template rule to `angularEslintTemplateRules` reaches `templateDefaults` automatically. Do not list rule names by hand in those functions.
+Adding a rule to `tsRules`, a core rule to `coreRules`, or an `@angular-eslint` rule to `angularEslintRules` reaches `configure` and `defaults` automatically; adding a rule to `templateRules` or an `@angular-eslint/template` rule to `angularEslintTemplateRules` reaches `templateDefaults` automatically. Do not list rule names by hand in those functions.
 
 ## `configure`
 
-`plugin.configure(settings)` returns a flat config that registers the plugin and enables only the listed rules, always as `error`. Its `settings` type is derived from `typeof rules` in `src/index.ts` and from each rule's `RuleModule` type arguments: the keys are the rule names, and a value is `true` or the rule's first option. Adding a rule to `rules` is therefore all `configure` needs; do not write per-rule types by hand. `src/configure.spec.ts` checks the types.
+`plugin.configure(settings)` returns a flat config that registers the plugin and enables only the listed rules, always as `error`. Its `settings` type is derived from `typeof tsRules` in `src/plugin-rules.ts` and from each rule's `RuleModule` type arguments: the keys are the rule names, and a value is `true` or the rule's first option. Adding a rule to `tsRules` is therefore all `configure` needs; do not write per-rule types by hand. `src/configure.spec.ts` checks the types.
 
 ### `defaults`
 
@@ -70,6 +71,10 @@ To add one, append its name to `coreRules` in `src/core-rules.ts`. The setting t
 `configure` and `defaults` also enable selected rules from `@angular-eslint/eslint-plugin`, which is a required peer dependency (`^22.0.0`). An `@angular-eslint` rule is keyed in `configure()` and `defaults()` by its full `@angular-eslint/<name>` name. When at least one `@angular-eslint` rule is enabled, the returned config also registers `@angular-eslint` in `plugins` using the plugin object imported from `@angular-eslint/eslint-plugin`, matching what `angular-eslint` configs register so both can be combined without a plugin redefinition error.
 
 To add one, append its name (without the `@angular-eslint/` prefix) to `angularEslintRules` in `src/angular-eslint-rules.ts`. The setting type follows from `typeof angularEslintPlugin.rules`, so a misspelled name fails to compile and option types are never written by hand. Then add the rule to the `@angular-eslint rules` list in `README.md` (outside the generated section, so write it by hand) and cover it in `src/configure.spec.ts` and the smoke test.
+
+### Template rules
+
+A plugin rule that lints Angular templates goes in `templateRules` in `src/plugin-rules.ts`, not in `tsRules`: it needs `@angular-eslint/template-parser`, so `configure` and `defaults` (used for `.ts` files) do not accept it, and `templateDefaults` enables it under `stoic-angular/<name>` with an unprefixed override key. `templateDefaults` always registers `stoic-angular` with the same plugin object as `defaults`, so a `**/*.ts` block and a `**/*.html` block can both register it. Test the rule with `RuleTester` and `languageOptions: { parser: angular.templateParser }` (from `angular-eslint`), parse samples to check the node shapes instead of assuming them, and record it as unsupported in `docs/oxlint-compatibility.md`, because oxlint lints neither `.html` files nor inline templates.
 
 ### `@angular-eslint/template` rules
 

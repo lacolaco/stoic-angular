@@ -18,11 +18,11 @@ The plugin has no preset config objects (no `configs`). It exposes functions tha
 
 - `defaults(overrides?)` enables every TypeScript rule at once — plugin rules, [core rules](#core-rules), and [@angular-eslint rules](#angular-eslint-rules) alike — with the default options. Use it to adopt the whole discipline and then change or remove what does not fit.
 - `configure(settings)` enables only the rules you list. Use it to adopt the rules one by one, so that every constraint in your project is one you chose.
-- `templateDefaults(overrides?)` enables the [@angular-eslint/template rules](#angular-eslinttemplate-rules) (`@angular-eslint/template/prefer-self-closing-tags`) for Angular templates and inline templates.
+- `templateDefaults(overrides?)` enables every template rule for Angular templates and inline templates: the plugin's template rules ([`require-form-root`](docs/rules/require-form-root.md)) and the [@angular-eslint/template rules](#angular-eslinttemplate-rules) (`@angular-eslint/template/prefer-self-closing-tags`).
 
 `defaults()` and `configure()` register `stoic-angular` and register `@angular-eslint` when they enable an Angular ESLint rule. Use unprefixed names for Stoic Angular and ESLint core rules, and full `@angular-eslint/<name>` keys for Angular ESLint rules.
 
-`templateDefaults()` registers `@angular-eslint/template` when it enables a template rule. Use full `@angular-eslint/template/<name>` keys for its overrides.
+`templateDefaults()` registers `stoic-angular` and registers `@angular-eslint/template` when it enables an Angular ESLint template rule. Use unprefixed names for Stoic Angular template rules and full `@angular-eslint/template/<name>` keys for Angular ESLint template rules.
 
 All three functions enable rules at the `error` severity. TypeScript configs reject unknown keys.
 
@@ -69,6 +69,7 @@ export default defineConfig({
 - `true` enables a rule with its default options. A rule that takes options also accepts them as the value.
 - The same call also enables the ESLint core rules listed under [Core rules](#core-rules). Their keys have no prefix, and they are enabled under their own names (`no-nested-ternary`, not `stoic-angular/no-nested-ternary`).
 - The same call also enables the `@angular-eslint` rules listed under [@angular-eslint rules](#angular-eslint-rules) using their full names (`@angular-eslint/prefer-signals`). When at least one is enabled, the returned config also registers the `@angular-eslint` plugin using the same object from `@angular-eslint/eslint-plugin` so it can be combined with `angular-eslint` configs without redefining the plugin.
+- Template rules such as `require-form-root` are not accepted. They need the template parser, so [`templateDefaults()`](#templatedefaults) enables them.
 
 #### `templateDefaults`
 
@@ -94,7 +95,8 @@ export default defineConfig(
 ```
 
 - `templateDefaults()` returns `{ plugins, rules }` without `files` or `languageOptions.parser`. It registers `@angular-eslint/template` using the same plugin object from `@angular-eslint/eslint-plugin-template`, so it can appear before or after `...angular.configs.templateRecommended` without redefining the plugin.
-- Pass `false` for a rule to leave it out, for example `stoicAngular.templateDefaults({ '@angular-eslint/template/prefer-self-closing-tags': false })`.
+- It registers `stoic-angular` with the same plugin object as `defaults()` and `configure()`, so the `**/*.ts` block and the `**/*.html` block can both register it.
+- Pass `false` for a rule to leave it out, for example `stoicAngular.templateDefaults({ 'require-form-root': false, '@angular-eslint/template/prefer-self-closing-tags': false })`.
 
 #### Limit the files
 
@@ -152,7 +154,7 @@ To limit the files, enable the rules in `overrides` with `files`. `ignorePattern
 }
 ```
 
-See [oxlint compatibility](docs/oxlint-compatibility.md) for what has been verified.
+Template rules (`require-form-root`) do not run under oxlint, because oxlint lints neither `.html` files nor inline templates. See [oxlint compatibility](docs/oxlint-compatibility.md) for what has been verified.
 
 ## Rules
 
@@ -183,8 +185,11 @@ See [oxlint compatibility](docs/oxlint-compatibility.md) for what has been verif
 | [no-switch](docs/rules/no-switch.md)                                     | Disallows default in switch and requires every case to end with return.                                                                                                        |    |
 | [no-template-url](docs/rules/no-template-url.md)                         | Forbids templateUrl in Angular components and requires an inline template instead.                                                                                             | 🔧 |
 | [readonly-framework-field](docs/rules/readonly-framework-field.md)       | Requires class fields initialized by an Angular framework function to be readonly.                                                                                             |    |
+| [require-form-root](docs/rules/require-form-root.md)                     | Requires the formRoot directive on a form element that contains formField fields and forbids submit bindings on form elements in Angular templates.                            |    |
 
 <!-- end auto-generated rules list -->
+
+`require-form-root` is a template rule: [`templateDefaults()`](#templatedefaults) enables it, and `defaults()` and `configure()` do not accept it. The other rules lint TypeScript files.
 
 ## Core rules
 

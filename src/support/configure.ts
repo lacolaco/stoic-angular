@@ -64,15 +64,15 @@ export interface ExternalPlugin {
   ruleKeys: readonly string[];
 }
 
-/** Builds a flat config object from resolved settings, registering external plugins for enabled rules and optionally the primary plugin */
-function buildFlatConfig(
-  initialPlugins: Record<string, ESLint.Plugin>,
+/** Builds a flat config object that registers the plugin and enables the rules listed in `settings`; core rules and external rules keep their names, plugin rules get the prefix */
+export function buildConfig(
+  pluginName: string,
+  plugin: object,
   settings: Readonly<Record<string, unknown>>,
   coreRuleNames: readonly string[],
-  externalPlugins: readonly ExternalPlugin[],
-  pluginName?: string,
+  externalPlugins: readonly ExternalPlugin[] = [],
 ): Linter.Config {
-  const plugins: Record<string, ESLint.Plugin> = { ...initialPlugins };
+  const plugins: Record<string, ESLint.Plugin> = { [pluginName]: plugin as ESLint.Plugin };
   const rules: Linter.RulesRecord = {};
   for (const [name, setting] of Object.entries(settings)) {
     if (setting === undefined) continue;
@@ -80,7 +80,7 @@ function buildFlatConfig(
     if (external) {
       plugins[external.namespace] = external.plugin as ESLint.Plugin;
     }
-    const key = coreRuleNames.includes(name) || external || !pluginName ? name : `${pluginName}/${name}`;
+    const key = coreRuleNames.includes(name) || external ? name : `${pluginName}/${name}`;
     rules[key] = setting === true ? 'error' : ['error', setting as Linter.RuleSeverityAndOptions[1]];
   }
   return { plugins, rules };
@@ -98,23 +98,6 @@ function collectDefaultSettings(
     settings[name] = override === undefined ? true : override;
   }
   return settings;
-}
-
-/** Builds a flat config object that registers the plugin and enables the rules listed in `settings`; core rules and external rules keep their names, plugin rules get the prefix */
-export function buildConfig(
-  pluginName: string,
-  plugin: object,
-  settings: Readonly<Record<string, unknown>>,
-  coreRuleNames: readonly string[],
-  externalPlugins: readonly ExternalPlugin[] = [],
-): Linter.Config {
-  return buildFlatConfig(
-    { [pluginName]: plugin as ESLint.Plugin },
-    settings,
-    coreRuleNames,
-    externalPlugins,
-    pluginName,
-  );
 }
 
 /**
@@ -135,12 +118,16 @@ type AngularEslintTemplateSettingKey<Name extends keyof AngularEslintTemplatePlu
   `${typeof ANGULAR_ESLINT_TEMPLATE_NAMESPACE}/${Name}`;
 
 /**
- * Keys are the full names of the chosen `@angular-eslint/template` rules. A value is `true` (enabled with the default options),
- * the first option of the rule, or `false`, which leaves the rule out. A rule that is not listed stays enabled with its default options.
+ * Keys are plugin template rule names and the full names of the chosen `@angular-eslint/template` rules. A value is `true`
+ * (enabled with the default options), the first option of the rule, or `false`, which leaves the rule out.
+ * A rule that is not listed stays enabled with its default options.
  */
 export type TemplateDefaultsOverrides<
   TemplateName extends keyof AngularEslintTemplatePluginRules = never,
+  TemplateRules = Record<never, never>,
 > = {
+  [Name in keyof TemplateRules]?: RuleSetting<TemplateRules[Name]> | false;
+} & {
   [Name in TemplateName as AngularEslintTemplateSettingKey<Name>]?:
     | AngularEslintRuleSetting<AngularEslintTemplatePluginRules[Name]>
     | false;
@@ -161,17 +148,4 @@ export function buildDefaultsConfig(
   const externalKeys = externalPlugins.flatMap((entry) => entry.ruleKeys);
   const settings = collectDefaultSettings([...ruleNames, ...coreRuleNames, ...externalKeys], overrides);
   return buildConfig(pluginName, plugin, settings, coreRuleNames, externalPlugins);
-}
-
-/**
- * Builds a flat config object for external plugin rules without registering a primary plugin.
- * Each enabled rule registers its external plugin and is set to `'error'` (or `['error', option]`); `false` leaves the rule out.
- */
-export function buildExternalDefaultsConfig(
-  overrides: Readonly<Record<string, unknown>>,
-  externalPlugins: readonly ExternalPlugin[],
-): Linter.Config {
-  const externalKeys = externalPlugins.flatMap((entry) => entry.ruleKeys);
-  const settings = collectDefaultSettings(externalKeys, overrides);
-  return buildFlatConfig({}, settings, [], externalPlugins);
 }

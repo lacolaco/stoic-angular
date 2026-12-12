@@ -27,6 +27,7 @@ Verified with oxlint 1.86.0 (JS plugins, alpha) on Node.js 22. The built plugin 
 | `no-switch` | yes | `SwitchStatement` and `SwitchCase` nodes |
 | `no-template-url` | yes | `context.filename`, `context.sourceCode.ast` import declarations, `context.sourceCode.lines`, `node:fs`, `--fix` |
 | `readonly-framework-field` | yes | `PropertyDefinition` nodes, `sourceCode.getScope` with import bindings (named and namespace) |
+| `require-form-root` | no (unsupported) | `Element` nodes from `@angular-eslint/template-parser` |
 
 Other findings:
 
@@ -39,6 +40,7 @@ Other findings:
   - `@angular-eslint/prefer-host-metadata-property`: runs and reports `@HostBinding` and `@HostListener`.
   - `@angular-eslint/prefer-service-decorator`: runs, reports `@Injectable({ providedIn: 'root' })`, and supports `--fix` to rewrite it to `@Service()` and update the `@angular/core` import.
   - `@angular-eslint/no-pipe-impure`: runs and reports `pure: false` on `@Pipe`.
+- `require-form-root` is a template rule and is **unsupported** in oxlint. oxlint does not lint `.html` files (`No files found to lint`) and does not extract inline templates, so with `stoic-angular/require-form-root` enabled it loads without an error and reports nothing on a `.ts` file whose inline template violates the rule (verified in `test/oxlint/oxlint.spec.ts`). It is not enabled in `test/oxlint/.oxlintrc.json`.
 - Importing `@angular-eslint/eslint-plugin-template` from `dist/index.js` does not break loading `stoic-angular` in oxlint, and `@angular-eslint/template/prefer-self-closing-tags` is not re-exported in `stoic-angular`'s `rules` object. `@angular-eslint/template/prefer-self-closing-tags` is **unsupported** in oxlint: oxlint does not lint `.html` files (`No files found to lint`), and it does not support custom parsers (`@angular-eslint/template-parser`) or ESLint processors (`processInlineTemplates`), so running the rule against `.ts` files fails with `You have used a rule which requires '@angular-eslint/template-parser' to be used as the 'parser' in your ESLint config.` (verified in `test/oxlint/oxlint.spec.ts`).
 
 ## How to verify
