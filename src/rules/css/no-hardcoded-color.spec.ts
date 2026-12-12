@@ -36,6 +36,39 @@ tester.run('no-hardcoded-color', noHardcodedColor, {
     { name: 'Relative color syntax from var()', code: 'a { color: rgb(from var(--a) r g b / 50%); }' },
     { name: 'alpha() composed from var()', code: 'a { color: alpha(from var(--a) / 50%); }' },
     { name: 'light-dark() composed from var()', code: 'a { color: light-dark(var(--light), var(--dark)); }' },
+    { name: 'contrast-color() of var()', code: 'a { color: contrast-color(var(--bg)); }' },
+    {
+      name: 'color-contrast() of var(), its earlier draft name',
+      code: 'a { color: color-contrast(var(--bg) vs var(--a), var(--b)); }',
+    },
+    {
+      name: 'color-mix() with var() colors, percentages and a hue interpolation method',
+      code: 'a { color: color-mix(in oklch longer hue, var(--a) 40%, var(--b) 60%); }',
+    },
+    {
+      name: 'Channel functions whose channels all come from var()',
+      code: 'a { color: rgb(var(--r) var(--g) var(--b)); background: oklch(var(--l) var(--c) var(--h)); border-color: hsl(var(--h) var(--s) var(--l)); }',
+    },
+    {
+      name: 'A literal alpha after / in a channel function from var()',
+      code: 'a { color: oklch(var(--l) var(--c) var(--h) / 0.5); background: rgb(var(--r) var(--g) var(--b) / 50%); }',
+    },
+    { name: 'A var() alpha after / in a channel function from var()', code: 'a { color: rgb(var(--r) var(--g) var(--b) / var(--a)); }' },
+    {
+      name: 'A literal alpha in the legacy comma syntax',
+      code: 'a { color: rgba(var(--r), var(--g), var(--b), 0.5); background: hsla(var(--h), var(--s), var(--l), 50%); }',
+    },
+    { name: 'A color space in color() with var() channels', code: 'a { color: color(display-p3 var(--r) var(--g) var(--b)); }' },
+    {
+      name: 'Math functions over var() or channel keywords as channels',
+      code: 'a { color: hsl(calc(var(--h) + 10deg) var(--s) var(--l)); background: rgb(from var(--a) calc(r * 0.5) g b); }',
+    },
+    { name: 'Relative color syntax from var() in color()', code: 'a { color: color(from var(--a) srgb r g b); }' },
+    { name: 'A system color as a color argument', code: 'a { color: light-dark(Canvas, var(--dark)); }' },
+    {
+      name: 'A channel function with literal channels in a custom property declaration',
+      code: 'a { --accent: rgb(var(--x) 0 0); --mix: light-dark(var(--a), #000); }',
+    },
     { name: 'A var() width with a var() color in a shorthand', code: 'a { border: var(--w) solid var(--c); }' },
     { name: 'currentColor', code: 'a { border: 1px solid currentColor; color: CURRENTCOLOR; }' },
     {
@@ -195,6 +228,57 @@ tester.run('no-hardcoded-color', noHardcodedColor, {
       name: 'A literal color function nested in a color function composed from var()',
       code: 'a { color: color-mix(in oklch, var(--a), rgb(0 0 0)); }',
       errors: errorsFor('rgb(0 0 0)'),
+    },
+    {
+      name: 'rgb() with literal channels next to a var() channel is reported once as a whole',
+      code: 'a { color: rgb(var(--x) 0 0); }',
+      errors: [{ messageId: 'noHardcodedColor', data: { value: 'rgb(var(--x) 0 0)' }, line: 1, column: 12, endColumn: 29 }],
+    },
+    {
+      name: 'Literal channels in other channel functions with var()',
+      code: 'a { color: oklch(var(--l) 0.1 90); background: hsl(calc(var(--h) + 10) 50% 50%); border-color: device-cmyk(var(--c) 1 1 0); outline-color: color(display-p3 var(--r) 0 0); caret-color: lch(var(--l) var(--c) 90deg); }',
+      errors: errorsFor(
+        'oklch(var(--l) 0.1 90)',
+        'hsl(calc(var(--h) + 10) 50% 50%)',
+        'device-cmyk(var(--c) 1 1 0)',
+        'color(display-p3 var(--r) 0 0)',
+        'lch(var(--l) var(--c) 90deg)',
+      ),
+    },
+    {
+      name: 'Literal channels with a var() alpha',
+      code: 'a { color: rgb(0 0 0 / var(--a)); }',
+      errors: errorsFor('rgb(0 0 0 / var(--a))'),
+    },
+    {
+      name: 'A literal channel before the alpha in the legacy comma syntax',
+      code: 'a { color: rgba(var(--r), var(--g), 0, 0.5); }',
+      errors: errorsFor('rgba(var(--r), var(--g), 0, 0.5)'),
+    },
+    {
+      name: 'The fourth argument of the legacy comma syntax of device-cmyk() is a channel, not the alpha',
+      code: 'a { color: device-cmyk(var(--c), var(--m), var(--y), 0); }',
+      errors: errorsFor('device-cmyk(var(--c), var(--m), var(--y), 0)'),
+    },
+    {
+      name: 'A literal channel in relative color syntax from var()',
+      code: 'a { color: rgb(from var(--a) 255 g b); background: rgb(from var(--a) calc(10 + 5) g b); }',
+      errors: errorsFor('rgb(from var(--a) 255 g b)', 'rgb(from var(--a) calc(10 + 5) g b)'),
+    },
+    {
+      name: 'A literal origin color in relative color syntax with var()',
+      code: 'a { color: rgb(from color-mix(in srgb, var(--a), white) r g b); background: oklch(from #f00 var(--l) c h); }',
+      errors: errorsFor('white', '#f00'),
+    },
+    {
+      name: 'A channel function with literal channels as a color argument of a function from var()',
+      code: 'a { color: color-mix(in oklch, var(--a), rgb(var(--x) 0 0)); }',
+      errors: errorsFor('rgb(var(--x) 0 0)'),
+    },
+    {
+      name: 'Literal color arguments of contrast-color() and color-contrast()',
+      code: 'a { color: contrast-color(white); background: contrast-color(light-dark(var(--a), #fff)); border-color: color-contrast(var(--bg) vs red, var(--b)); outline-color: color-contrast(white vs red); }',
+      errors: errorsFor('contrast-color(white)', '#fff', 'red', 'color-contrast(white vs red)'),
     },
     {
       name: 'A hex color next to a var() width in a shorthand',

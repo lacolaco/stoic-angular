@@ -22,6 +22,34 @@ const vocabularies = new WeakMap<Lexer, ColorVocabulary>();
 /** CSSTree token types of `:` (16), `;` (17), `{` (23) and `}` (24), which separate the parts of a `{}` block */
 const BLOCK_TOKEN_TYPES: ReadonlySet<number> = new Set([16, 17, 23, 24]);
 
+/**
+ * Functions that produce a `<color>` but are missing from the CSS syntax data of `@eslint/css`: `contrast-color()` from
+ * CSS Color 5, and `color-contrast()`, its name in earlier drafts
+ */
+const COLOR_FUNCTIONS_MISSING_FROM_DATA = ['contrast-color', 'color-contrast'];
+
+/**
+ * Color functions that define a color by its channels, optionally relative to an origin color after `from`. The other
+ * color functions (`color-mix()`, `light-dark()`, `contrast-color()`, ...) take whole colors as arguments.
+ */
+const CHANNEL_FUNCTIONS: ReadonlySet<string> = new Set([
+  'rgb',
+  'rgba',
+  'hsl',
+  'hsla',
+  'hwb',
+  'lab',
+  'lch',
+  'oklab',
+  'oklch',
+  'color',
+  'alpha',
+  'device-cmyk',
+]);
+
+/** Channel functions with a legacy comma syntax, whose fourth comma-separated argument is the alpha */
+const LEGACY_ALPHA_FUNCTIONS: ReadonlySet<string> = new Set(['rgb', 'rgba', 'hsl', 'hsla']);
+
 function forEachChild(syntax: SyntaxNode, callback: (child: SyntaxNode) => void): void {
   if (syntax.type === 'Group') syntax.terms.forEach(callback);
   if (syntax.type === 'Multiplier') callback(syntax.term);
@@ -30,7 +58,7 @@ function forEachChild(syntax: SyntaxNode, callback: (child: SyntaxNode) => void)
 /** Collects the keywords of `<named-color>` and the names of the functions reachable from `<color>` */
 function buildVocabulary(lexer: Lexer): ColorVocabulary {
   const namedColors = new Set<string>();
-  const colorFunctions = new Set<string>();
+  const colorFunctions = new Set<string>(COLOR_FUNCTIONS_MISSING_FROM_DATA);
   const visitedTypes = new Set<string>();
   const collect = (syntax: SyntaxNode, inNamedColor: boolean): void => {
     if (syntax.type === 'Keyword' && inNamedColor) namedColors.add(syntax.name.toLowerCase());
@@ -81,6 +109,20 @@ function syntaxAcceptsColor(lexer: Lexer, cache: Map<string, boolean>, syntax: S
 function containsVar(node: CssNode): boolean {
   if (node.type === 'Function' && node.name.toLowerCase() === 'var') return true;
   return childrenOf(node).some(containsVar);
+}
+
+function containsIdentifier(node: CssNode): boolean {
+  return node.type === 'Identifier' || childrenOf(node).some(containsIdentifier);
+}
+
+/**
+ * Whether a channel of a color function is a literal: a number, a percentage, a dimension, or a math function without
+ * an identifier, such as `calc(10 + 5)`. The identifiers in a math function are var() names and the channel keywords of
+ * the origin color, as in `calc(var(--h) + 10deg)` and `calc(r * 0.5)`.
+ */
+function isLiteralChannel(node: CssNode): boolean {
+  if (node.type === 'Number' || node.type === 'Percentage' || node.type === 'Dimension') return true;
+  return node.type === 'Function' && !containsIdentifier(node);
 }
 
 function childrenOf(node: CssNode): readonly CssNode[] {
@@ -170,6 +212,26 @@ const rule: CSSRuleDefinition<{ RuleOptions: []; MessageIds: 'noHardcodedColor' 
       return () => accepts;
     }
 
+    /**
+     * Checks a channel function that contains var(). The function is reported as a whole when one of its channels is a
+     * literal; otherwise its origin color and the fallbacks of its var() channels are checked. The alpha (after `/`, or
+     * the fourth argument of the legacy comma syntax) does not define the color and is not checked.
+     */
+    function checkChannels(node: Extract<CssNode, { type: 'Function' }>, isColorIdentifier: (node: CssNode) => boolean) {
+      const isOperator = (child: CssNode, value: string) => child.type === 'Operator' && child.value === value;
+      const legacy = LEGACY_ALPHA_FUNCTIONS.has(node.name.toLowerCase()) && node.children.some((c) => isOperator(c, ','));
+      const parts: CssNode[] = [];
+      let commas = 0;
+      let alpha = false;
+      for (const child of node.children) {
+        if (isOperator(child, ',')) commas += 1;
+        alpha ||= isOperator(child, '/') || (legacy && commas >= 3);
+        if (!alpha && child.type !== 'Operator') parts.push(child);
+      }
+      if (parts.some(isLiteralChannel)) report(node);
+      else check(parts, isColorIdentifier, true);
+    }
+
     function check(nodes: readonly CssNode[], isColorIdentifier: (node: CssNode) => boolean, inColorFunction: boolean) {
       for (const node of nodes) {
         if (node.type === 'Hash') {
@@ -182,9 +244,11 @@ const rule: CSSRuleDefinition<{ RuleOptions: []; MessageIds: 'noHardcodedColor' 
           const fallback = node.children.flatMap((child) => (child.type === 'Raw' ? parseRaw(child) : [child]));
           check(fallback, isColorIdentifier, false);
         } else if (node.type === 'Function' && vocabulary.colorFunctions.has(node.name.toLowerCase())) {
-          // A color function composed from var() is allowed, but literal colors among its arguments are still reported
-          if (containsVar(node)) check(node.children, isColorIdentifier, true);
-          else report(node);
+          // A color function is allowed when every part that defines the color comes from var(): its channels, or its
+          // color arguments, which are checked like any other color
+          if (!containsVar(node)) report(node);
+          else if (CHANNEL_FUNCTIONS.has(node.name.toLowerCase())) checkChannels(node, isColorIdentifier);
+          else check(node.children, isColorIdentifier, true);
         } else {
           check(childrenOf(node), isColorIdentifier, false);
         }
