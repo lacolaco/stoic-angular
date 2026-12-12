@@ -7,7 +7,10 @@ type Options = [];
 type Statement = TSESTree.ProgramStatement;
 type Context = TSESLint.RuleContext<MessageIds, Options>;
 
-/** One exported thing: where to report it, the decorated class it exports, if it is one, and whether it exports only a type */
+/**
+ * One exported thing: where to report it, the decorated class it exports, if it is one,
+ * and whether it exports only a type
+ */
 interface Entry {
   node: TSESTree.Node;
   decorated: string | undefined;
@@ -123,6 +126,11 @@ function entriesOf(context: Context, program: TSESTree.Program, statement: State
   }
   if (statement.type === 'ExportDefaultDeclaration') {
     return [defaultEntry(context, program, statement, decorated)];
+  }
+  if (statement.type === 'TSExportAssignment') {
+    const { expression } = statement;
+    const typeOnly = expression.type === 'Identifier' && namesOnlyType(context, expression);
+    return [{ node: statement, decorated: undefined, typeOnly }];
   }
   return statement.type === 'ExportAllDeclaration'
     ? [{ node: statement, decorated: undefined, typeOnly: statement.exportKind === 'type' }]

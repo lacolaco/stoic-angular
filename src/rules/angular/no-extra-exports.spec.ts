@@ -179,6 +179,13 @@ interface Shape { a: number }
 export default Shape;`,
     },
     {
+      name: 'an export assignment of a local interface',
+      code: `${head}
+export class Panel {}
+interface Shape { a: number }
+export = Shape;`,
+    },
+    {
       name: 'an empty export is not reported',
       code: `${head}
 export class Panel {}
@@ -272,6 +279,20 @@ export { Label };`,
       code: `${head}
 export class Panel {}
 export { Label } from './label';`,
+      errors: [{ messageId: 'extraExport', line: 4 }],
+    },
+    {
+      name: 'an export assignment of a value is reported',
+      code: `${head}
+export class Panel {}
+export = 1;`,
+      errors: [{ messageId: 'extraExport', line: 4 }],
+    },
+    {
+      name: 'an exported namespace is reported even when it holds only types',
+      code: `${head}
+export class Panel {}
+export namespace Shapes { export type A = string; }`,
       errors: [{ messageId: 'extraExport', line: 4 }],
     },
     {

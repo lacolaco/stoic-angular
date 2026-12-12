@@ -13,7 +13,8 @@ The rule applies to a file that exports a class decorated with `@Component({...}
 - Exported values, functions, classes and enums
 - The other value names of an export list such as `export { a, b }`
 - Re-exports without the `type` keyword: `export { x } from '...'`, `export * from '...'` and `export * as ns from '...'`
-- Another `export default`
+- Another `export default`, and `export =` of a value
+- `export namespace`, even when the namespace holds only types
 - A second exported decorated class, and a second export of the kept class (for example `export { Panel as Widget }` after `export class Panel`)
 
 These type exports are allowed:
@@ -21,7 +22,7 @@ These type exports are allowed:
 - `export type T = ...`, `export interface T {}` and `export default interface T {}`
 - `export type { T }`, `export { type T }` and the same forms with `from '...'`
 - `export type * from '...'` and `export type * as ns from '...'`
-- `export { T }` and `export default T` when every declaration of `T` in the file is a type alias, an interface or a type-only import (`import type { T }` or `import { type T }`)
+- `export { T }`, `export default T` and `export = T` when every declaration of `T` in the file is a type alias, an interface or a type-only import (`import type { T }` or `import { type T }`)
 
 A name that is declared both as a type and as a value, or a re-export without the `type` keyword, is not counted as a type export, because the rule cannot tell from the file alone that it carries no value.
 
