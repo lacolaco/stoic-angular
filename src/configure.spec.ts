@@ -7,6 +7,7 @@ import {
   type AngularEslintTemplateRuleName,
 } from './angular-eslint-template-rules';
 import { coreRules, type CoreRuleName } from './core-rules';
+import { templateRules, tsRules } from './plugin-rules';
 import plugin, { configure, defaults, rules, templateDefaults } from './index';
 import type {
   ConfigureSettings,
@@ -485,7 +486,7 @@ describe('configure settings types', () => {
 });
 
 describe('settings derived from rule definitions', () => {
-  type Settings = ConfigureSettings<typeof rules, CoreRuleName, AngularEslintRuleName>;
+  type Settings = ConfigureSettings<typeof tsRules, CoreRuleName, AngularEslintRuleName>;
 
   it('allows only true for a rule without options', () => {
     expectTypeOf<Settings['if-only-at-start']>().toEqualTypeOf<true | undefined>();
@@ -568,7 +569,7 @@ describe('settings derived from rule definitions', () => {
 });
 
 describe('defaults', () => {
-  const pluginRuleKeys = Object.keys(rules).map((name) => `stoic-angular/${name}`);
+  const pluginRuleKeys = Object.keys(tsRules).map((name) => `stoic-angular/${name}`);
   const angularEslintRuleKeys = angularEslintRules.map((name) => `@angular-eslint/${name}`);
   const allKeys = [...pluginRuleKeys, ...coreRules, ...angularEslintRuleKeys].sort();
 
@@ -740,7 +741,7 @@ describe('defaults overrides types', () => {
   });
 
   it('adds false to the settings of configure', () => {
-    type Overrides = DefaultsOverrides<typeof rules, CoreRuleName, AngularEslintRuleName>;
+    type Overrides = DefaultsOverrides<typeof tsRules, CoreRuleName, AngularEslintRuleName>;
     expectTypeOf<Overrides['no-else']>().toEqualTypeOf<boolean | undefined>();
     expectTypeOf<Overrides['max-function-lines']>().toEqualTypeOf<
       boolean | { maxLines?: number } | undefined
@@ -770,47 +771,73 @@ describe('defaults overrides types', () => {
   });
 
   it('only accepts the same rule names as configure', () => {
-    expectTypeOf<keyof DefaultsOverrides<typeof rules, CoreRuleName, AngularEslintRuleName>>().toEqualTypeOf<
-      keyof ConfigureSettings<typeof rules, CoreRuleName, AngularEslintRuleName>
+    expectTypeOf<keyof DefaultsOverrides<typeof tsRules, CoreRuleName, AngularEslintRuleName>>().toEqualTypeOf<
+      keyof ConfigureSettings<typeof tsRules, CoreRuleName, AngularEslintRuleName>
     >();
   });
 });
 
 describe('templateDefaults', () => {
-  const templateRuleKeys = angularEslintTemplateRules.map((name) => `@angular-eslint/template/${name}`);
+  const templateRuleKeys = [
+    ...Object.keys(templateRules).map((name) => `stoic-angular/${name}`),
+    ...angularEslintTemplateRules.map((name) => `@angular-eslint/template/${name}`),
+  ];
 
   it('is exposed on the plugin object', () => {
     expect(plugin.templateDefaults).toBe(templateDefaults);
   });
 
-  it('registers @angular-eslint/template and enables every template rule as error without a files key', () => {
+  it('registers the plugins and enables every template rule as error without a files key', () => {
     const config = templateDefaults();
     expect(config.files).toBeUndefined();
+    expect(config.plugins?.['stoic-angular']).toBe(plugin);
     expect(config.plugins?.['@angular-eslint/template']).toBe(angularEslintTemplatePlugin);
-    expect(config.plugins?.['stoic-angular']).toBeUndefined();
     expect(config.plugins?.['@angular-eslint']).toBeUndefined();
     expect(Object.keys(config.rules ?? {}).sort()).toEqual([...templateRuleKeys].sort());
+    expect(config.rules?.['stoic-angular/require-form-root']).toBe('error');
     expect(config.rules?.['@angular-eslint/template/prefer-self-closing-tags']).toBe('error');
   });
 
   it('treats an empty object and true like no override', () => {
     expect(templateDefaults({})).toEqual(templateDefaults());
-    expect(templateDefaults({ '@angular-eslint/template/prefer-self-closing-tags': true })).toEqual(
-      templateDefaults(),
-    );
+    expect(
+      templateDefaults({
+        'require-form-root': true,
+        '@angular-eslint/template/prefer-self-closing-tags': true,
+      }),
+    ).toEqual(templateDefaults());
   });
 
-  it('leaves a rule out of rules and omits the plugin when set to false, without writing off', () => {
+  it('leaves require-form-root out of rules for false, without writing off', () => {
+    const config = templateDefaults({ 'require-form-root': false });
+    expect(config.plugins?.['stoic-angular']).toBe(plugin);
+    expect(config.rules).toEqual({ '@angular-eslint/template/prefer-self-closing-tags': 'error' });
+  });
+
+  it('leaves an @angular-eslint/template rule out and omits its plugin when set to false, without writing off', () => {
     const config = templateDefaults({ '@angular-eslint/template/prefer-self-closing-tags': false });
     expect(config.plugins?.['@angular-eslint/template']).toBeUndefined();
+    expect(config.rules).toEqual({ 'stoic-angular/require-form-root': 'error' });
+  });
+
+  it('enables nothing when every rule is false', () => {
+    const config = templateDefaults({
+      'require-form-root': false,
+      '@angular-eslint/template/prefer-self-closing-tags': false,
+    });
     expect(config.rules).toEqual({});
-    expect(Object.values(config.rules ?? {})).not.toContain('off');
   });
 
   it('does not add template rules to defaults or configure', () => {
+    expect(defaults().rules).not.toHaveProperty(['stoic-angular/require-form-root']);
     expect(defaults().rules).not.toHaveProperty(['@angular-eslint/template/prefer-self-closing-tags']);
     expect(defaults().plugins?.['@angular-eslint/template']).toBeUndefined();
     expect(configure({}).plugins?.['@angular-eslint/template']).toBeUndefined();
+  });
+
+  it('registers require-form-root in the plugin rules', () => {
+    expect(plugin.rules['require-form-root']).toBe(templateRules['require-form-root']);
+    expect(Object.keys(rules).sort()).toEqual([...Object.keys(tsRules), ...Object.keys(templateRules)].sort());
   });
 });
 
@@ -818,6 +845,8 @@ describe('templateDefaults overrides types', () => {
   it('accepts true and false', () => {
     templateDefaults();
     templateDefaults({});
+    templateDefaults({ 'require-form-root': true });
+    templateDefaults({ 'require-form-root': false });
     templateDefaults({ '@angular-eslint/template/prefer-self-closing-tags': true });
     templateDefaults({ '@angular-eslint/template/prefer-self-closing-tags': false });
   });
@@ -831,17 +860,38 @@ describe('templateDefaults overrides types', () => {
     templateDefaults({ '@angular-eslint/template/no-such-rule': false });
     // @ts-expect-error prefer-self-closing-tags has no options
     templateDefaults({ '@angular-eslint/template/prefer-self-closing-tags': {} });
+    // @ts-expect-error require-form-root has no options
+    templateDefaults({ 'require-form-root': {} });
+    // @ts-expect-error the plugin rule is keyed without the stoic-angular prefix
+    templateDefaults({ 'stoic-angular/require-form-root': false });
+    // @ts-expect-error a TypeScript rule is not a template rule
+    templateDefaults({ 'no-else': false });
+  });
+
+  it('keeps require-form-root out of configure and defaults', () => {
+    // @ts-expect-error require-form-root needs the template parser and is enabled by templateDefaults
+    configure({ 'require-form-root': true });
+    // @ts-expect-error require-form-root needs the template parser and is enabled by templateDefaults
+    defaults({ 'require-form-root': false });
   });
 
   it('returns a flat config object', () => {
     expectTypeOf(templateDefaults()).toEqualTypeOf<Linter.Config>();
   });
 
-  it('derives the setting type from @angular-eslint/eslint-plugin-template', () => {
-    type Overrides = TemplateDefaultsOverrides<AngularEslintTemplateRuleName>;
+  it('derives the setting types from the rule definitions and @angular-eslint/eslint-plugin-template', () => {
+    type Overrides = TemplateDefaultsOverrides<AngularEslintTemplateRuleName, typeof templateRules>;
+    expectTypeOf<Overrides['require-form-root']>().toEqualTypeOf<boolean | undefined>();
     expectTypeOf<
       Overrides['@angular-eslint/template/prefer-self-closing-tags']
     >().toEqualTypeOf<boolean | undefined>();
+    expectTypeOf<keyof Overrides>().toEqualTypeOf<
+      'require-form-root' | '@angular-eslint/template/prefer-self-closing-tags'
+    >();
+  });
+
+  it('keeps the single type argument form of TemplateDefaultsOverrides', () => {
+    type Overrides = TemplateDefaultsOverrides<AngularEslintTemplateRuleName>;
     expectTypeOf<keyof Overrides>().toEqualTypeOf<'@angular-eslint/template/prefer-self-closing-tags'>();
   });
 });

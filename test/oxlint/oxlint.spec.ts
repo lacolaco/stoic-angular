@@ -460,4 +460,43 @@ describe('oxlint jsPlugins compatibility', () => {
       ).toBe(true);
     });
   });
+
+  describe('stoic-angular/require-form-root', () => {
+    let work = '';
+    const sampleSource = [
+      "import { Component } from '@angular/core';",
+      "@Component({ selector: 'app-profile', template: '<form><input [formField]=\"f.name\" /></form>' })",
+      'export class Profile {}',
+      '',
+    ].join('\n');
+
+    beforeAll(() => {
+      work = mkdtempSync(path.join(tmpdir(), 'stoic-oxlint-form-root-'));
+      writeFileSync(path.join(work, 'sample.component.ts'), sampleSource);
+      writeFileSync(path.join(work, 'sample.html'), '<form><input [formField]="f.name" /></form>\n');
+      writeFileSync(
+        path.join(work, '.oxlintrc.json'),
+        JSON.stringify({
+          jsPlugins: [{ name: 'stoic-angular', specifier: distEntry }],
+          rules: { 'stoic-angular/require-form-root': 'error' },
+        }),
+      );
+    });
+
+    afterAll(() => {
+      rmSync(work, { recursive: true, force: true });
+    });
+
+    it('skips .html files because oxlint does not lint HTML templates', () => {
+      const result = spawnSync(oxlintBin, ['-c', '.oxlintrc.json', '--format', 'json', 'sample.html'], {
+        cwd: work,
+        encoding: 'utf-8',
+      });
+      expect(result.stdout).toContain('No files found to lint');
+    });
+
+    it('reports nothing on .ts files because oxlint does not extract inline templates', () => {
+      expect(runOxlint(work, ['sample.component.ts'])).toEqual([]);
+    });
+  });
 });

@@ -313,4 +313,72 @@ describe('smoke test: templateDefaults in defineConfig extends', () => {
       ),
     ).toHaveLength(0);
   });
+
+  describe('require-form-root', () => {
+    const ruleId = 'stoic-angular/require-form-root';
+    const inlineForm = (formTag: string) =>
+      [
+        "import { Component } from '@angular/core';",
+        '@Component({',
+        "  selector: 'app-profile',",
+        `  template: \`${formTag}<input [formField]="f.name" /></form>\`,`,
+        '})',
+        'export class ProfileComponent {}',
+        '',
+      ].join('\n');
+
+    it('reports a form without [formRoot] in .html files and inline templates while defaults() lints the .ts file', async () => {
+      const eslint = createTemplateEslint([...angular.configs.templateRecommended, plugin.templateDefaults()]);
+
+      const [badHtml] = await eslint.lintText('<form>\n  <input [formField]="f.name" />\n</form>\n', {
+        filePath: path.join(cwd, 'sample.html'),
+      });
+      const htmlReports = badHtml.messages.filter((m) => m.ruleId === ruleId);
+      expect(htmlReports).toHaveLength(1);
+      expect(htmlReports[0]?.line).toBe(1);
+      expect(htmlReports[0]?.severity).toBe(2);
+      expect(badHtml.messages.some((m) => m.fatal)).toBe(false);
+
+      const [goodHtml] = await eslint.lintText('<form [formRoot]="f"><input [formField]="f.name" /></form>\n', {
+        filePath: path.join(cwd, 'sample.html'),
+      });
+      expect(goodHtml.messages.filter((m) => m.ruleId === ruleId)).toHaveLength(0);
+
+      const [badInline] = await eslint.lintText(inlineForm('<form>'), {
+        filePath: path.join(cwd, 'component.ts'),
+      });
+      const inlineReports = badInline.messages.filter((m) => m.ruleId === ruleId);
+      expect(inlineReports).toHaveLength(1);
+      expect(inlineReports[0]?.line).toBe(4);
+      expect(badInline.messages.some((m) => m.ruleId === 'stoic-angular/no-declarable-suffix')).toBe(true);
+      expect(badInline.messages.some((m) => m.fatal)).toBe(false);
+
+      const [goodInline] = await eslint.lintText(inlineForm('<form [formRoot]="f">'), {
+        filePath: path.join(cwd, 'component.ts'),
+      });
+      expect(goodInline.messages.filter((m) => m.ruleId === ruleId)).toHaveLength(0);
+    });
+
+    it('works with templateDefaults() before angular.configs.templateRecommended', async () => {
+      const eslint = createTemplateEslint([plugin.templateDefaults(), ...angular.configs.templateRecommended]);
+      const [result] = await eslint.lintText('<form><input [formField]="f.name" /></form>\n', {
+        filePath: path.join(cwd, 'sample.html'),
+      });
+      expect(result.messages.filter((m) => m.ruleId === ruleId)).toHaveLength(1);
+      expect(result.messages.some((m) => m.fatal)).toBe(false);
+    });
+
+    it('does not report when require-form-root is set to false', async () => {
+      const eslint = createTemplateEslint([
+        ...angular.configs.templateRecommended,
+        plugin.templateDefaults({ 'require-form-root': false }),
+      ]);
+      const [html] = await eslint.lintText('<form><input [formField]="f.name" /></form>\n', {
+        filePath: path.join(cwd, 'sample.html'),
+      });
+      expect(html.messages.filter((m) => m.ruleId === ruleId)).toHaveLength(0);
+      const [inline] = await eslint.lintText(inlineForm('<form>'), { filePath: path.join(cwd, 'component.ts') });
+      expect(inline.messages.filter((m) => m.ruleId === ruleId)).toHaveLength(0);
+    });
+  });
 });
