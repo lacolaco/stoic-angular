@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.0.1](https://github.com/lacolaco/stoic-angular/compare/v5.0.0...v5.0.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **max-function-lines:** do not count lines that hold only a case label ([#78](https://github.com/lacolaco/stoic-angular/issues/78)) ([f0eefce](https://github.com/lacolaco/stoic-angular/commit/f0eefcef5ac74bd9bf7f8a2c5c0c8f4159a37d13))
+
 ## [5.0.0](https://github.com/lacolaco/stoic-angular/compare/v4.0.0...v5.0.0) (2026-12-12)
 
 
