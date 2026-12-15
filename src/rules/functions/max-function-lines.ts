@@ -12,7 +12,43 @@ const PUNCTUATION_ONLY = /^[{}()[\];,]*$/;
 
 function logicCount(sourceCode: TSESLint.SourceCode, body: TSESTree.Node): number {
   const lines = sourceCode.getText(body).split('\n');
-  return lines.filter((line) => !PUNCTUATION_ONLY.test(line.trim())).length;
+  const labels = caseLabelLines(sourceCode, body);
+  return lines.filter((line, index) => isLogic(line, labels.has(body.loc.start.line + index))).length;
+}
+
+function isLogic(line: string, caseLabel: boolean): boolean {
+  return !caseLabel && !PUNCTUATION_ONLY.test(line.trim());
+}
+
+/** Lines that hold only a case label (`case 'a':` or `case 'a': {`), like a closing brace, carry no logic */
+function caseLabelLines(sourceCode: TSESLint.SourceCode, body: TSESTree.Node): Set<number> {
+  const keywords = sourceCode.getTokens(body).filter((token) => isCaseKeyword(sourceCode, token));
+  const labels = keywords.filter((keyword) => isAloneOnLine(sourceCode, keyword));
+  return new Set(labels.map((keyword) => keyword.loc.start.line));
+}
+
+function isCaseKeyword(sourceCode: TSESLint.SourceCode, token: TSESTree.Token): boolean {
+  const node = sourceCode.getNodeByRangeIndex(token.range[0]);
+  return node?.type === 'SwitchCase' && node.range[0] === token.range[0];
+}
+
+/** The label starts its line, and nothing but an opening brace follows its colon on that line */
+function isAloneOnLine(sourceCode: TSESLint.SourceCode, keyword: TSESTree.Token): boolean {
+  const line = keyword.loc.start.line;
+  const label = sourceCode.getNodeByRangeIndex(keyword.range[0]) as TSESTree.SwitchCase;
+  const colon = sourceCode.getTokenAfter(label.test ?? keyword)!;
+  return startsLine(sourceCode, keyword) && colon.loc.end.line === line && endsLine(sourceCode, colon);
+}
+
+function startsLine(sourceCode: TSESLint.SourceCode, token: TSESTree.Token): boolean {
+  return (sourceCode.getTokenBefore(token)?.loc.end.line ?? 0) < token.loc.start.line;
+}
+
+function endsLine(sourceCode: TSESLint.SourceCode, colon: TSESTree.Token): boolean {
+  const next = sourceCode.getTokenAfter(colon);
+  const brace = next?.value === '{' && next.loc.start.line === colon.loc.end.line;
+  const last = brace ? next : colon;
+  return (sourceCode.getTokenAfter(last)?.loc.start.line ?? Infinity) > last.loc.end.line;
 }
 
 type FunctionNode =
