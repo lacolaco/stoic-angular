@@ -17,6 +17,7 @@ This is the five lines rule from _Five Lines of Code_ by Christian Clausen: a fu
 The rule takes the source text of the function body and counts its lines.
 
 - Blank lines and lines made only of `{`, `}`, `(`, `)`, `[`, `]`, `;`, and `,` are not counted. A closing `}` or `);` therefore costs nothing.
+- A line that holds only a `case` label (`case 'a':`, or `case 'a': {`) is not counted either, so a `switch` in the shape [`no-switch`](no-switch.md) allows costs its header and the statements under each label. A label with a statement after it on the same line is counted.
 - Comment lines are counted.
 - The opening line of a statement such as `for (...) {` or `if (...) {` is counted.
 - A one-line body such as `{ return 1; }` counts as one line.

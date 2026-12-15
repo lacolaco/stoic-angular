@@ -43,6 +43,34 @@ tester.run('max-function-lines', maxFunctionLines, {
     },
     { name: 'a one-line block counts as one line', code: `function f() { return 1; }` },
     {
+      name: 'case label lines are not counted (switch + 4 returns = exactly 5 lines)',
+      code: `declare function g(n: number): number; function f(k: 'a' | 'b' | 'c' | 'd') {
+  switch (k) {
+    case 'a':
+      return g(1);
+    case 'b':
+      return g(2);
+    case 'c':
+      return g(3);
+    case 'd':
+      return g(4);
+  }
+}`,
+    },
+    {
+      name: 'a case label followed only by an opening brace is not counted either',
+      code: `declare function g(n: number): number; function f(k: 'a' | 'b') {
+  switch (k) {
+    case 'a': {
+      return g(1);
+    }
+    case 'b': {
+      return g(2);
+    }
+  }
+}`,
+    },
+    {
       name: 'the threshold can be raised with the maxLines option',
       code: `let x; function f() {\n${statements(8)}\n}`,
       options: [{ maxLines: 8 }],
@@ -70,6 +98,51 @@ tester.run('max-function-lines', maxFunctionLines, {
     {
       name: 'arrow functions with expression bodies are counted by logic lines too',
       code: `const f = (a: number) =>\n  a +\n  1 +\n  2 +\n  3 +\n  4 +\n  5;`,
+      errors: [{ messageId: 'tooLong' }],
+    },
+    {
+      name: 'a case label with a statement on the same line is counted',
+      code: `declare function g(n: number): number; function f(k: 'a' | 'b' | 'c') {
+  switch (k) {
+    case 'a': return g(1);
+    case 'b': return g(2);
+    case 'c': return g(3);
+  }
+  g(4);
+  g(5);
+  g(6);
+}`,
+      errors: [{ messageId: 'tooLong' }],
+    },
+    {
+      name: 'case label lines are not counted, but the statements under them are (switch + 5 returns = 6 lines)',
+      code: `function f(k: 'a' | 'b' | 'c' | 'd' | 'e') {
+  switch (k) {
+    case 'a':
+      return 1;
+    case 'b':
+      return 2;
+    case 'c':
+      return 3;
+    case 'd':
+      return 4;
+    case 'e':
+      return 5;
+  }
+}`,
+      errors: [{ messageId: 'tooLong' }],
+    },
+    {
+      name: 'text that looks like a case label inside a template literal is counted',
+      code: `function f() {
+  return \`
+case 'a':
+case 'b':
+case 'c':
+case 'd':
+case 'e':
+\`;
+}`,
       errors: [{ messageId: 'tooLong' }],
     },
     {
