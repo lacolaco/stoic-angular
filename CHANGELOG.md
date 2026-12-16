@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.1.0](https://github.com/lacolaco/stoic-angular/compare/v5.0.1...v5.1.0) (2026-12-16)
+
+
+### Features
+
+* add the no-hardcoded-length CSS rule ([#80](https://github.com/lacolaco/stoic-angular/issues/80)) ([24d3400](https://github.com/lacolaco/stoic-angular/commit/24d340018b842683be4acff2172b22b0ffe3b8e7))
+
 ## [5.0.1](https://github.com/lacolaco/stoic-angular/compare/v5.0.0...v5.0.1) (2026-12-15)
 
 
