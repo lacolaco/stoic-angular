@@ -534,4 +534,39 @@ describe('oxlint jsPlugins compatibility', () => {
       expect(reports[0]?.message).toContain('Error running JS plugin');
     });
   });
+
+  describe('stoic-angular/no-hardcoded-length', () => {
+    let work = '';
+
+    beforeAll(() => {
+      work = mkdtempSync(path.join(tmpdir(), 'stoic-oxlint-hardcoded-length-'));
+      writeFileSync(path.join(work, 'sample.css'), 'a { margin: 16px; }\n');
+      writeFileSync(path.join(work, 'sample.ts'), "export const margin = '16px';\n");
+      writeFileSync(
+        path.join(work, '.oxlintrc.json'),
+        JSON.stringify({
+          jsPlugins: [{ name: 'stoic-angular', specifier: distEntry }],
+          rules: { 'stoic-angular/no-hardcoded-length': 'error' },
+        }),
+      );
+    });
+
+    afterAll(() => {
+      rmSync(work, { recursive: true, force: true });
+    });
+
+    it('skips .css files because oxlint does not lint stylesheets', () => {
+      const result = spawnSync(oxlintBin, ['-c', '.oxlintrc.json', '--format', 'json', 'sample.css'], {
+        cwd: work,
+        encoding: 'utf-8',
+      });
+      expect(result.stdout).toContain('No files found to lint');
+    });
+
+    it('fails on .ts files because oxlint ignores meta.languages and provides no CSS lexer', () => {
+      const reports = runOxlint(work, ['sample.ts']);
+      expect(reports).toHaveLength(1);
+      expect(reports[0]?.message).toContain('Error running JS plugin');
+    });
+  });
 });
