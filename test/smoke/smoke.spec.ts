@@ -412,17 +412,24 @@ describe('smoke test: cssDefaults in defineConfig extends', () => {
     });
   }
 
-  it('reports hardcoded colors in .css files next to the TypeScript and template blocks', async () => {
+  it('reports hardcoded colors and lengths in .css files next to the TypeScript and template blocks', async () => {
     const eslint = createEslint([plugin.cssDefaults()]);
     const [result] = await eslint.lintText(
-      '@layer base {\n  :root {\n    --accent: #e40046;\n  }\n  .title {\n    color: red;\n    border: 1px solid var(--accent);\n    background: rgb(0 0 0 / 10%);\n  }\n}\n',
+      '@layer base {\n  :root {\n    --accent: #e40046;\n    --space: 8px;\n  }\n  .title {\n    color: red;\n    border: 1px solid var(--accent);\n    background: rgb(0 0 0 / 10%);\n    margin: var(--space);\n  }\n}\n',
       { filePath: path.join(cwd, 'src/app/title.css') },
     );
-    const reports = result.messages.filter((m) => m.ruleId === ruleId);
-    expect(reports.map((m) => m.line)).toEqual([6, 8]);
-    expect(reports[0]?.severity).toBe(2);
+    const colorReports = result.messages.filter((m) => m.ruleId === ruleId);
+    expect(colorReports.map((m) => m.line)).toEqual([7, 9]);
+    expect(colorReports[0]?.severity).toBe(2);
+    const lengthReports = result.messages.filter((m) => m.ruleId === 'stoic-angular/no-hardcoded-length');
+    expect(lengthReports.map((m) => m.line)).toEqual([8]);
+    expect(lengthReports[0]?.severity).toBe(2);
     expect(result.messages.some((m) => m.fatal)).toBe(false);
-    expect(result.messages.filter((m) => m.ruleId !== ruleId)).toEqual([]);
+    expect(
+      result.messages.filter(
+        (m) => m.ruleId !== ruleId && m.ruleId !== 'stoic-angular/no-hardcoded-length',
+      ),
+    ).toEqual([]);
 
     const [ts] = await eslint.lintFiles(['sample.ts']);
     expect(ts.messages.some((m) => m.ruleId === 'stoic-angular/max-function-lines')).toBe(true);
@@ -493,6 +500,27 @@ describe('smoke test: cssDefaults in defineConfig extends', () => {
     expect(result.messages).toEqual([]);
   });
 
+  it('reports hardcoded lengths and size keywords and respects setting no-hardcoded-length to false', async () => {
+    const enabled = createEslint([plugin.cssDefaults()]);
+    const [reported] = await enabled.lintText(
+      '@layer base {\n  :root {\n    --space: 8px;\n    --bad-size: small;\n  }\n  a {\n    margin: 16px;\n    font-size: large;\n    padding: var(--space);\n  }\n}\n',
+      { filePath: path.join(cwd, 'src/styles.css') },
+    );
+    expect(
+      reported.messages.map((m) => [m.ruleId, m.messageId, m.line]),
+    ).toEqual([
+      ['stoic-angular/no-hardcoded-length', 'noNamedSize', 4],
+      ['stoic-angular/no-hardcoded-length', 'noHardcodedLength', 7],
+      ['stoic-angular/no-hardcoded-length', 'noHardcodedLength', 8],
+    ]);
+
+    const disabled = createEslint([plugin.cssDefaults({ 'no-hardcoded-length': false })]);
+    const [ignored] = await disabled.lintText('@layer base {\n  a {\n    margin: 16px;\n    font-size: large;\n  }\n}\n', {
+      filePath: path.join(cwd, 'src/styles.css'),
+    });
+    expect(ignored.messages).toEqual([]);
+  });
+
   it('fails with the missing plugin name when the block does not register @eslint/css as css', async () => {
     const eslint = new ESLint({
       cwd,
@@ -521,7 +549,7 @@ describe('smoke test: cssDefaults in defineConfig extends', () => {
       }),
     });
     await expect(eslint.lintFiles(['sample.ts'])).rejects.toThrow(
-      /do not support the language "js\/js"[\s\S]*no-hardcoded-color[\s\S]*use-layers[\s\S]*no-important/,
+      /do not support the language "js\/js"[\s\S]*no-hardcoded-color[\s\S]*no-hardcoded-length[\s\S]*use-layers[\s\S]*no-important/,
     );
   });
 });

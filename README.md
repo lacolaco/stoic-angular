@@ -45,7 +45,7 @@ The plugin has no preset config objects (no `configs`). It exposes functions tha
 - `defaults(overrides?)` enables every TypeScript rule at once — plugin rules, [core rules](#core-rules), and [@angular-eslint rules](#angular-eslint-rules) alike — with the default options. Use it to adopt the whole discipline and then change or remove what does not fit.
 - `configure(settings)` enables only the rules you list. Use it to adopt the rules one by one, so that every constraint in your project is one you chose.
 - `templateDefaults(overrides?)` enables every template rule for Angular templates and inline templates: the plugin's template rules ([`require-form-root`](docs/rules/require-form-root.md)) and the [@angular-eslint/template rules](#angular-eslinttemplate-rules) (`@angular-eslint/template/prefer-self-closing-tags`).
-- `cssDefaults(overrides?)` enables every CSS rule for stylesheets: the plugin's CSS rules ([`no-hardcoded-color`](docs/rules/no-hardcoded-color.md)) and the [@eslint/css rules](#eslintcss-rules) (`css/use-layers` and `css/no-important`).
+- `cssDefaults(overrides?)` enables every CSS rule for stylesheets: the plugin's CSS rules ([`no-hardcoded-color`](docs/rules/no-hardcoded-color.md) and [`no-hardcoded-length`](docs/rules/no-hardcoded-length.md)) and the [@eslint/css rules](#eslintcss-rules) (`css/use-layers` and `css/no-important`).
 
 `defaults()` and `configure()` register `stoic-angular` and register `@angular-eslint` when they enable an Angular ESLint rule. Use unprefixed names for Stoic Angular and ESLint core rules, and full `@angular-eslint/<name>` keys for Angular ESLint rules.
 
@@ -99,7 +99,7 @@ export default defineConfig({
 - The same call also enables the ESLint core rules listed under [Core rules](#core-rules). Their keys have no prefix, and they are enabled under their own names (`no-nested-ternary`, not `stoic-angular/no-nested-ternary`).
 - The same call also enables the `@angular-eslint` rules listed under [@angular-eslint rules](#angular-eslint-rules) using their full names (`@angular-eslint/prefer-signals`). When at least one is enabled, the returned config also registers the `@angular-eslint` plugin using the same object from `@angular-eslint/eslint-plugin` so it can be combined with `angular-eslint` configs without redefining the plugin.
 - Template rules such as `require-form-root` are not accepted. They need the template parser, so [`templateDefaults()`](#templatedefaults) enables them.
-- CSS rules such as `no-hardcoded-color` are not accepted. They need the `css/css` language, so [`cssDefaults()`](#cssdefaults) enables them.
+- CSS rules such as `no-hardcoded-color` and `no-hardcoded-length` are not accepted. They need the `css/css` language, so [`cssDefaults()`](#cssdefaults) enables them.
 
 #### `templateDefaults`
 
@@ -259,7 +259,7 @@ To limit the files, enable the rules in `overrides` with `files`. `ignorePattern
 }
 ```
 
-Template rules (`require-form-root`) do not run under oxlint, because oxlint lints neither `.html` files nor inline templates. CSS rules (`no-hardcoded-color`) do not run under oxlint either, because oxlint does not lint `.css` files. See [oxlint compatibility](docs/oxlint-compatibility.md) for what has been verified.
+Template rules (`require-form-root`) do not run under oxlint, because oxlint lints neither `.html` files nor inline templates. CSS rules (`no-hardcoded-color`, `no-hardcoded-length`) do not run under oxlint either, because oxlint does not lint `.css` files. See [oxlint compatibility](docs/oxlint-compatibility.md) for what has been verified.
 
 ## Rules
 
@@ -282,6 +282,7 @@ Template rules (`require-form-root`) do not run under oxlint, because oxlint lin
 | [no-else](docs/rules/no-else.md)                                         | Disallows combining if and else.                                                                                                                                               |    |
 | [no-extra-exports](docs/rules/no-extra-exports.md)                       | Requires a file that exports a class decorated with an Angular decorator to export nothing else but types.                                                                     |    |
 | [no-hardcoded-color](docs/rules/no-hardcoded-color.md)                   | Forbids hardcoded colors outside custom property declarations and named colors everywhere, and requires CSS variables referenced with var() instead.                           |    |
+| [no-hardcoded-length](docs/rules/no-hardcoded-length.md)                 | Forbids hardcoded lengths outside custom property declarations and named size keywords everywhere, and requires CSS variables referenced with var() instead.                   |    |
 | [no-inline-styles](docs/rules/no-inline-styles.md)                       | Forbids inline styles in Angular components and requires external CSS files referenced by styleUrl or styleUrls instead.                                                       |    |
 | [no-inline-union](docs/rules/no-inline-union.md)                         | Requires union types to be written only inside type alias declarations.                                                                                                        |    |
 | [no-legacy-animations](docs/rules/no-legacy-animations.md)               | Forbids importing legacy Angular animation APIs and requires native CSS with animate.enter / animate.leave instead.                                                            |    |
@@ -295,7 +296,7 @@ Template rules (`require-form-root`) do not run under oxlint, because oxlint lin
 
 <!-- end auto-generated rules list -->
 
-`require-form-root` is a template rule: [`templateDefaults()`](#templatedefaults) enables it, and `defaults()` and `configure()` do not accept it. `no-hardcoded-color` is a CSS rule: [`cssDefaults()`](#cssdefaults) enables it, and `defaults()`, `configure()`, and `templateDefaults()` do not accept it. The other rules lint TypeScript files.
+`require-form-root` is a template rule: [`templateDefaults()`](#templatedefaults) enables it, and `defaults()` and `configure()` do not accept it. `no-hardcoded-color` and `no-hardcoded-length` are CSS rules: [`cssDefaults()`](#cssdefaults) enable them, and `defaults()`, `configure()`, and `templateDefaults()` do not accept them. The other rules lint TypeScript files.
 
 ## Core rules
 
