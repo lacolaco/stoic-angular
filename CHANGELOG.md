@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.2.0](https://github.com/lacolaco/stoic-angular/compare/v5.1.0...v5.2.0) (2026-12-17)
+
+
+### Features
+
+* add the max-directory-entries rule ([#83](https://github.com/lacolaco/stoic-angular/issues/83)) ([af65753](https://github.com/lacolaco/stoic-angular/commit/af65753bde5b36dfe8cd23cd164de2fc5614f81e))
+
 ## [5.1.0](https://github.com/lacolaco/stoic-angular/compare/v5.0.1...v5.1.0) (2026-12-16)
 
 
