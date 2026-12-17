@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import { type TSESLint } from '@typescript-eslint/utils';
 import { createRule } from '../../support/create-rule.js';
 
-type MessageIds = 'tooManyEntries';
+type MessageIds = 'tooManyEntries' | 'tooManyEntriesInAncestor';
 type Options = [{ maxEntries?: number }?];
 type Context = TSESLint.RuleContext<MessageIds, Options>;
 
@@ -85,20 +85,63 @@ function isUnder(dir: string, root: string): boolean {
   return rel === '' || (rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel));
 }
 
-function isInScope(dir: string): boolean {
-  return findSourceRoots(dir).some((root) => isUnder(dir, root));
+function findContainingSourceRoot(dir: string): string | undefined {
+  let match: string | undefined;
+  for (const root of findSourceRoots(dir)) {
+    if (isUnder(dir, root) && (match === undefined || root.length > match.length)) {
+      match = root;
+    }
+  }
+  return match;
 }
 
-function isCounted(entry: fs.Dirent): boolean {
-  const source = entry.name.endsWith('.ts') && !entry.name.endsWith('.spec.ts');
-  return entry.isDirectory() || source;
+function isCountedSourceFile(entry: fs.Dirent): boolean {
+  return !entry.isDirectory() && entry.name.endsWith('.ts') && !entry.name.endsWith('.spec.ts');
 }
 
-function tally(dir: string): number {
+function inspectDirectory(dir: string): { count: number; hasSourceFile: boolean } {
   try {
-    return fs.readdirSync(dir, { withFileTypes: true }).filter(isCounted).length;
+    let count = 0;
+    let hasSourceFile = false;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (isCountedSourceFile(entry)) {
+        count += 1;
+        hasSourceFile = true;
+      } else if (entry.isDirectory()) {
+        count += 1;
+      }
+    }
+    return { count, hasSourceFile };
   } catch {
-    return 0;
+    return { count: 0, hasSourceFile: false };
+  }
+}
+
+function formatAncestorPath(sourceRoot: string, ancestorDir: string): string {
+  const rel = path.relative(sourceRoot, ancestorDir);
+  return rel === '' ? '.' : rel.split(path.sep).join('/');
+}
+
+function auditAncestors(context: Context, dir: string, sourceRoot: string, limit: number): void {
+  let current = dir;
+  while (current !== sourceRoot) {
+    const parent = path.dirname(current);
+    if (parent === current || !isUnder(parent, sourceRoot)) {
+      break;
+    }
+    current = parent;
+    const { count, hasSourceFile } = inspectDirectory(current);
+    if (!hasSourceFile && count > limit) {
+      context.report({
+        loc: HEAD,
+        messageId: 'tooManyEntriesInAncestor',
+        data: {
+          directory: formatAncestorPath(sourceRoot, current),
+          count: String(count),
+          limit: String(limit),
+        },
+      });
+    }
   }
 }
 
@@ -108,10 +151,11 @@ function audit(context: Context, limit: number): void {
     return;
   }
   const dir = path.dirname(path.resolve(filename));
-  if (!isInScope(dir)) {
+  const sourceRoot = findContainingSourceRoot(dir);
+  if (sourceRoot === undefined) {
     return;
   }
-  const count = tally(dir);
+  const { count } = inspectDirectory(dir);
   if (count > limit) {
     context.report({
       loc: HEAD,
@@ -119,6 +163,7 @@ function audit(context: Context, limit: number): void {
       data: { count: String(count), limit: String(limit) },
     });
   }
+  auditAncestors(context, dir, sourceRoot, limit);
 }
 
 /**
@@ -135,6 +180,8 @@ export const maxDirectoryEntries = createRule<Options, MessageIds>({
     messages: {
       tooManyEntries:
         'This directory has {{count}} entries (at most {{limit}} allowed). Group related files into subdirectories',
+      tooManyEntriesInAncestor:
+        'Ancestor directory "{{directory}}" under sourceRoot has {{count}} entries (at most {{limit}} allowed). Group related entries into subdirectories',
     },
     schema: [
       {

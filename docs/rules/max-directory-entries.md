@@ -28,9 +28,11 @@ The rule reads the directory that contains the linted file and counts:
 
 When the count exceeds `maxEntries`, the rule reports at line 1, column 0 of the linted file with both the actual count and the configured limit.
 
+The rule also walks up from the file's parent directory through and including the containing `sourceRoot`. For each ancestor directory that holds no counted `.ts` file directly (only subdirectories or non-counted files), the rule counts its entries the same way and reports at line 1, column 0 of the linted file with the ancestor's path relative to `sourceRoot`, the count, and the limit. Ancestors that contain at least one counted `.ts` file directly are skipped, because their own `.ts` files already check them. Ancestors above `sourceRoot` are never checked.
+
 ### Examples
 
-Examples of incorrect directory layouts for this rule (8 counted entries under `sourceRoot`):
+Examples of incorrect directory layouts for this rule (8 counted entries under `sourceRoot`, or an ancestor directory with 8 subdirectories and no counted `.ts` files):
 
 ```text
 src/app/
@@ -42,6 +44,19 @@ src/app/
   f.ts
   sub-a/
   sub-b/
+```
+
+```text
+src/app/features/
+  feature-a/
+  feature-b/
+  feature-c/
+  feature-d/
+  feature-e/
+  feature-f/
+  feature-g/
+  feature-h/
+    feature-h.ts
 ```
 
 Examples of correct directory layouts for this rule (7 counted entries, `.spec.ts` and `.css` are excluded):

@@ -178,6 +178,84 @@ function createNestedAngularJsonWorkspace(): { innerOutside: string; innerSrc: s
   return { innerOutside, innerSrc };
 }
 
+function createAncestorWorkspace(): {
+  deepInSubdirOnlyAncestor: string;
+  deepInNonCountedAncestor: string;
+  deepInAncestorWithSource: string;
+  ancestorWithSource: string;
+  deepInBothOver: string;
+  cleanUnderOverWorkspaceRoot: string;
+} {
+  const root = createTempDir();
+  writeAngularJson(root, { app: { sourceRoot: 'src' } });
+  createDirs(
+    root,
+    Array.from({ length: 9 }, (_, i) => `outside-${i}`),
+  );
+
+  const src = path.join(root, 'src');
+  const shared = path.join(src, 'shared');
+  writeFiles(shared, tsFiles(1));
+
+  const features = path.join(src, 'app/features');
+  createDirs(
+    features,
+    Array.from({ length: 8 }, (_, i) => `feat-${i}`),
+  );
+  const deepInSubdirOnlyAncestor = path.join(features, 'feat-0/nested');
+  writeFiles(deepInSubdirOnlyAncestor, tsFiles(1));
+
+  const nonCounted = path.join(src, 'app/non-counted');
+  createDirs(
+    nonCounted,
+    Array.from({ length: 8 }, (_, i) => `part-${i}`),
+  );
+  writeFiles(nonCounted, ['index.spec.ts', 'styles.css']);
+  const deepInNonCountedAncestor = path.join(nonCounted, 'part-0/nested');
+  writeFiles(deepInNonCountedAncestor, tsFiles(1));
+
+  const ancestorWithSource = path.join(src, 'app/with-source');
+  createDirs(
+    ancestorWithSource,
+    Array.from({ length: 8 }, (_, i) => `sub-${i}`),
+  );
+  writeFiles(ancestorWithSource, ['index.ts']);
+  const deepInAncestorWithSource = path.join(ancestorWithSource, 'sub-0/nested');
+  writeFiles(deepInAncestorWithSource, tsFiles(1));
+
+  const bothOver = path.join(src, 'app/both-over');
+  createDirs(
+    bothOver,
+    Array.from({ length: 8 }, (_, i) => `sub-${i}`),
+  );
+  const deepInBothOver = path.join(bothOver, 'sub-0');
+  writeFiles(deepInBothOver, tsFiles(8));
+
+  return {
+    deepInSubdirOnlyAncestor,
+    deepInNonCountedAncestor,
+    deepInAncestorWithSource,
+    ancestorWithSource,
+    deepInBothOver,
+    cleanUnderOverWorkspaceRoot: shared,
+  };
+}
+
+function createSourceRootSubdirsOnlyWorkspace(): { nestedFileDir: string } {
+  const root = createTempDir();
+  writeAngularJson(root, { app: { sourceRoot: 'src' } });
+
+  const src = path.join(root, 'src');
+  createDirs(
+    src,
+    Array.from({ length: 8 }, (_, i) => `dir-${i}`),
+  );
+  const nestedFileDir = path.join(src, 'dir-0/nested');
+  writeFiles(nestedFileDir, tsFiles(1));
+
+  return { nestedFileDir };
+}
+
 const single = createSingleProjectWorkspace();
 const sourceRootOk = createSourceRootOkWorkspace();
 const sourceRootOver = createSourceRootOverLimitWorkspace();
@@ -185,6 +263,8 @@ const multi = createMultiProjectWorkspace();
 const noAngularJsonDir = createNoAngularJsonDir();
 const malformedDir = createMalformedAngularJsonDir();
 const nested = createNestedAngularJsonWorkspace();
+const ancestors = createAncestorWorkspace();
+const sourceRootSubdirsOnly = createSourceRootSubdirsOnlyWorkspace();
 
 const tester = new RuleTester();
 
@@ -255,6 +335,16 @@ tester.run('max-directory-entries', maxDirectoryEntries, {
       code: 'export {};',
       filename: path.join(single.tooManyApp, 'file-0.ts'),
       options: [{ maxEntries: 8 }],
+    },
+    {
+      name: 'skips an ancestor over the limit when it contains a counted .ts file directly',
+      code: 'export {};',
+      filename: path.join(ancestors.deepInAncestorWithSource, 'file-0.ts'),
+    },
+    {
+      name: 'never checks ancestors above sourceRoot',
+      code: 'export {};',
+      filename: path.join(ancestors.cleanUnderOverWorkspaceRoot, 'file-0.ts'),
     },
   ],
   invalid: [
@@ -332,6 +422,77 @@ tester.run('max-directory-entries', maxDirectoryEntries, {
         {
           messageId: 'tooManyEntries',
           data: { count: '7', limit: '3' },
+          line: 1,
+          column: 1,
+        },
+      ],
+    },
+    {
+      name: 'reports an ancestor with 8 subdirectories and no .ts files on a file deep inside',
+      code: 'export {};',
+      filename: path.join(ancestors.deepInSubdirOnlyAncestor, 'file-0.ts'),
+      errors: [
+        {
+          messageId: 'tooManyEntriesInAncestor',
+          data: { directory: 'app/features', count: '8', limit: '7' },
+          line: 1,
+          column: 1,
+        },
+      ],
+    },
+    {
+      name: 'reports an ancestor with 8 subdirectories and only non-counted files on a descendant file',
+      code: 'export {};',
+      filename: path.join(ancestors.deepInNonCountedAncestor, 'file-0.ts'),
+      errors: [
+        {
+          messageId: 'tooManyEntriesInAncestor',
+          data: { directory: 'app/non-counted', count: '8', limit: '7' },
+          line: 1,
+          column: 1,
+        },
+      ],
+    },
+    {
+      name: 'reports an ancestor with 8 subdirectories plus one .ts file only via its own file',
+      code: 'export {};',
+      filename: path.join(ancestors.ancestorWithSource, 'index.ts'),
+      errors: [
+        {
+          messageId: 'tooManyEntries',
+          data: { count: '9', limit: '7' },
+          line: 1,
+          column: 1,
+        },
+      ],
+    },
+    {
+      name: 'reports sourceRoot itself when it has only subdirectories over the limit',
+      code: 'export {};',
+      filename: path.join(sourceRootSubdirsOnly.nestedFileDir, 'file-0.ts'),
+      errors: [
+        {
+          messageId: 'tooManyEntriesInAncestor',
+          data: { directory: '.', count: '8', limit: '7' },
+          line: 1,
+          column: 1,
+        },
+      ],
+    },
+    {
+      name: 'reports both the file directory and an ancestor without .ts files when both exceed the limit',
+      code: 'export {};',
+      filename: path.join(ancestors.deepInBothOver, 'file-0.ts'),
+      errors: [
+        {
+          messageId: 'tooManyEntries',
+          data: { count: '8', limit: '7' },
+          line: 1,
+          column: 1,
+        },
+        {
+          messageId: 'tooManyEntriesInAncestor',
+          data: { directory: 'app/both-over', count: '8', limit: '7' },
           line: 1,
           column: 1,
         },
