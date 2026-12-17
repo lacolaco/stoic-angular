@@ -14,8 +14,6 @@ interface AngularWorkspace {
 const ENTRY_LIMIT = 7;
 const HEAD = { line: 1, column: 0 };
 
-const sourceRootsCache = new Map<string, readonly string[]>();
-
 function isFile(filePath: string): boolean {
   try {
     return fs.statSync(filePath).isFile();
@@ -50,34 +48,18 @@ function readSourceRoots(angularJsonPath: string): readonly string[] {
 }
 
 function findSourceRoots(startDir: string): readonly string[] {
-  const visited: string[] = [];
   let current = startDir;
-  let resolved: readonly string[] | undefined;
-
   while (true) {
-    const cached = sourceRootsCache.get(current);
-    if (cached !== undefined) {
-      resolved = cached;
-      break;
-    }
-    visited.push(current);
     const candidate = path.join(current, 'angular.json');
     if (isFile(candidate)) {
-      resolved = readSourceRoots(candidate);
-      break;
+      return readSourceRoots(candidate);
     }
     const parent = path.dirname(current);
     if (parent === current) {
-      resolved = [];
-      break;
+      return [];
     }
     current = parent;
   }
-
-  for (const dir of visited) {
-    sourceRootsCache.set(dir, resolved);
-  }
-  return resolved;
 }
 
 function isUnder(dir: string, root: string): boolean {

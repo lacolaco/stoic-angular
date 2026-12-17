@@ -26,9 +26,9 @@ The rule reads the directory that contains the linted file and counts:
 
 `.spec.ts` files, `.css` files, `.html` files, and other non-`.ts` files are not counted.
 
-When the count exceeds `maxEntries`, the rule reports at line 1, column 0 of the linted file with both the actual count and the configured limit.
+When the count exceeds `maxEntries`, the rule reports at the start of the linted file with both the actual count and the configured limit.
 
-The rule also walks up from the file's parent directory through and including the containing `sourceRoot`. For each ancestor directory that holds no counted `.ts` file directly (only subdirectories or non-counted files), the rule counts its entries the same way and reports at line 1, column 0 of the linted file with the ancestor's path relative to `sourceRoot`, the count, and the limit. Ancestors that contain at least one counted `.ts` file directly are skipped, because their own `.ts` files already check them. Ancestors above `sourceRoot` are never checked.
+The rule also walks up from the file's parent directory through and including the containing `sourceRoot`. For each ancestor directory that holds no counted `.ts` file directly (only subdirectories or non-counted files), the rule counts its entries the same way and reports at the start of the linted file with the ancestor's path relative to `sourceRoot`, the count, and the limit. Ancestors that contain at least one counted `.ts` file directly are skipped, because their own `.ts` files already check them. Ancestors above `sourceRoot` are never checked.
 
 ### Examples
 
