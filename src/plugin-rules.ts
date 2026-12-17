@@ -20,6 +20,7 @@ import { ifOnlyAtStart } from './rules/functions/if-only-at-start.js';
 import { maxFunctionLines } from './rules/functions/max-function-lines.js';
 import { noElse } from './rules/functions/no-else.js';
 import { noSwitch } from './rules/functions/no-switch.js';
+import { maxDirectoryEntries } from './rules/structure/max-directory-entries.js';
 import { requireFormRoot } from './rules/template/require-form-root.js';
 import { noInlineUnion } from './rules/types/no-inline-union.js';
 
@@ -27,6 +28,7 @@ import { noInlineUnion } from './rules/types/no-inline-union.js';
 export const tsRules = {
   'call-or-pass': callOrPass,
   'if-only-at-start': ifOnlyAtStart,
+  'max-directory-entries': maxDirectoryEntries,
   'max-function-lines': maxFunctionLines,
   'no-change-hooks': noChangeHooks,
   'no-class-inheritance': noClassInheritance,

@@ -8,6 +8,7 @@ Verified with oxlint 1.86.0 (JS plugins, alpha) on Node.js 22. The built plugin 
 | --- | --- | --- |
 | `call-or-pass` | yes | `sourceCode.scopeManager` (`variables`, `references`), `getFunctionHeadLocation` |
 | `if-only-at-start` | yes | `sourceCode.getFirstToken` |
+| `max-directory-entries` | yes | `context.filename`, `node:fs`, `node:path` |
 | `max-function-lines` | yes | rule options, `sourceCode` |
 | `no-change-hooks` | yes | `ClassDeclaration` decorators, `implements` clauses, `MethodDefinition` nodes, `sourceCode.ast` import declarations |
 | `no-class-inheritance` | yes | `ClassDeclaration` and `ClassExpression` nodes |

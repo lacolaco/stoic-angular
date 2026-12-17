@@ -1,10 +1,12 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import css from '@eslint/css';
 import tsParser from '@typescript-eslint/parser';
 import angular from 'angular-eslint';
 import { ESLint, type Linter } from 'eslint';
 import { defineConfig } from 'eslint/config';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import plugin from '../../src/index';
 
 const cwd = import.meta.dirname;
@@ -551,5 +553,82 @@ describe('smoke test: cssDefaults in defineConfig extends', () => {
     await expect(eslint.lintFiles(['sample.ts'])).rejects.toThrow(
       /do not support the language "js\/js"[\s\S]*no-hardcoded-color[\s\S]*no-hardcoded-length[\s\S]*use-layers[\s\S]*no-important/,
     );
+  });
+});
+
+describe('smoke test: max-directory-entries in defineConfig extends', () => {
+  const ruleId = 'stoic-angular/max-directory-entries';
+  const work = mkdtempSync(path.join(tmpdir(), 'stoic-smoke-max-dir-'));
+  const overDir = path.join(work, 'projects/a/src/over');
+  const okDir = path.join(work, 'projects/b/src/ok');
+  const outsideDir = path.join(work, 'scripts');
+
+  mkdirSync(overDir, { recursive: true });
+  mkdirSync(okDir, { recursive: true });
+  mkdirSync(outsideDir, { recursive: true });
+  writeFileSync(
+    path.join(work, 'angular.json'),
+    JSON.stringify({
+      version: 1,
+      projects: {
+        a: { sourceRoot: 'projects/a/src' },
+        b: { sourceRoot: 'projects/b/src' },
+      },
+    }),
+  );
+  for (let i = 0; i < 8; i++) {
+    writeFileSync(path.join(overDir, `item-${i}.ts`), 'export {};\n');
+  }
+  for (let i = 0; i < 7; i++) {
+    writeFileSync(path.join(okDir, `item-${i}.ts`), 'export {};\n');
+  }
+  for (let i = 0; i < 9; i++) {
+    writeFileSync(path.join(outsideDir, `item-${i}.ts`), 'export {};\n');
+  }
+
+  afterAll(() => {
+    rmSync(work, { recursive: true, force: true });
+  });
+
+  function createEslint(config: Linter.Config): ESLint {
+    return new ESLint({
+      cwd: work,
+      overrideConfigFile: true,
+      overrideConfig: defineConfig({
+        files: ['**/*.ts'],
+        languageOptions: { parser: tsParser },
+        extends: [config],
+      }),
+    });
+  }
+
+  it('reports directories exceeding 7 entries under sourceRoot via configure and ignores others', async () => {
+    const eslint = createEslint(plugin.configure({ 'max-directory-entries': true }));
+    const [overResult, okResult, outsideResult] = await eslint.lintFiles([
+      'projects/a/src/over/item-0.ts',
+      'projects/b/src/ok/item-0.ts',
+      'scripts/item-0.ts',
+    ]);
+    const reports = overResult.messages.filter((m) => m.ruleId === ruleId);
+    expect(reports).toHaveLength(1);
+    expect(reports[0]?.line).toBe(1);
+    expect(reports[0]?.column).toBe(1);
+    expect(reports[0]?.severity).toBe(2);
+    expect(okResult.messages.filter((m) => m.ruleId === ruleId)).toHaveLength(0);
+    expect(outsideResult.messages.filter((m) => m.ruleId === ruleId)).toHaveLength(0);
+  });
+
+  it('respects maxEntries and opting out with false in defaults', async () => {
+    const enabled = createEslint(plugin.defaults());
+    const [defaultOver] = await enabled.lintFiles(['projects/a/src/over/item-0.ts']);
+    expect(defaultOver.messages.filter((m) => m.ruleId === ruleId)).toHaveLength(1);
+
+    const raised = createEslint(plugin.defaults({ 'max-directory-entries': { maxEntries: 8 } }));
+    const [raisedResult] = await raised.lintFiles(['projects/a/src/over/item-0.ts']);
+    expect(raisedResult.messages.filter((m) => m.ruleId === ruleId)).toHaveLength(0);
+
+    const disabled = createEslint(plugin.defaults({ 'max-directory-entries': false }));
+    const [disabledResult] = await disabled.lintFiles(['projects/a/src/over/item-0.ts']);
+    expect(disabledResult.messages.filter((m) => m.ruleId === ruleId)).toHaveLength(0);
   });
 });

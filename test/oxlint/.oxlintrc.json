@@ -4,6 +4,7 @@
   "rules": {
     "stoic-angular/call-or-pass": "error",
     "stoic-angular/if-only-at-start": "error",
+    "stoic-angular/max-directory-entries": "error",
     "stoic-angular/max-function-lines": "error",
     "stoic-angular/no-change-hooks": "error",
     "stoic-angular/no-class-inheritance": "error",
