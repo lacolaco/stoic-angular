@@ -32,6 +32,15 @@ describe('configure', () => {
     expect(config.rules).toEqual({});
   });
 
+  it('enables max-directory-entries with only the severity for true and passes options through', () => {
+    expect(configure({ 'max-directory-entries': true }).rules).toEqual({
+      'stoic-angular/max-directory-entries': 'error',
+    });
+    expect(configure({ 'max-directory-entries': { maxEntries: 5 } }).rules).toEqual({
+      'stoic-angular/max-directory-entries': ['error', { maxEntries: 5 }],
+    });
+  });
+
   it('enables a rule with only the severity for true', () => {
     expect(configure({ 'max-function-lines': true }).rules).toEqual({
       'stoic-angular/max-function-lines': 'error',
@@ -250,6 +259,9 @@ describe('configure settings types', () => {
     configure({ 'max-function-lines': true });
     configure({ 'max-function-lines': {} });
     configure({ 'max-function-lines': { maxLines: 8 } });
+    configure({ 'max-directory-entries': true });
+    configure({ 'max-directory-entries': {} });
+    configure({ 'max-directory-entries': { maxEntries: 5 } });
     configure({ 'if-only-at-start': true });
     configure({ 'if-only-at-start': true, 'max-function-lines': { maxLines: 8 } });
   });
@@ -266,6 +278,12 @@ describe('configure settings types', () => {
     configure({ 'max-function-lines': { maxLine: 8 } });
     // @ts-expect-error false is not a valid setting
     configure({ 'max-function-lines': false });
+    // @ts-expect-error maxEntries must be a number
+    configure({ 'max-directory-entries': { maxEntries: 'five' } });
+    // @ts-expect-error unknown option key
+    configure({ 'max-directory-entries': { maxEntry: 5 } });
+    // @ts-expect-error false is not a valid setting
+    configure({ 'max-directory-entries': false });
   });
 
   it('accepts only true for a rule without options', () => {
@@ -499,6 +517,9 @@ describe('settings derived from rule definitions', () => {
     expectTypeOf<Settings['max-function-lines']>().toEqualTypeOf<
       true | { maxLines?: number } | undefined
     >();
+    expectTypeOf<Settings['max-directory-entries']>().toEqualTypeOf<
+      true | { maxEntries?: number } | undefined
+    >();
   });
 
   it('allows only true for a core rule without options', () => {
@@ -540,6 +561,7 @@ describe('settings derived from rule definitions', () => {
     expectTypeOf<keyof Settings>().toEqualTypeOf<
       | 'call-or-pass'
       | 'if-only-at-start'
+      | 'max-directory-entries'
       | 'max-function-lines'
       | 'no-change-hooks'
       | 'no-class-inheritance'
@@ -575,6 +597,17 @@ describe('defaults', () => {
   const pluginRuleKeys = Object.keys(tsRules).map((name) => `stoic-angular/${name}`);
   const angularEslintRuleKeys = angularEslintRules.map((name) => `@angular-eslint/${name}`);
   const allKeys = [...pluginRuleKeys, ...coreRules, ...angularEslintRuleKeys].sort();
+
+  it('enables max-directory-entries by default, accepts options, and allows opting out', () => {
+    expect(defaults().rules).toHaveProperty(['stoic-angular/max-directory-entries'], 'error');
+    expect(defaults({ 'max-directory-entries': { maxEntries: 5 } }).rules).toHaveProperty(
+      ['stoic-angular/max-directory-entries'],
+      ['error', { maxEntries: 5 }],
+    );
+    expect(defaults({ 'max-directory-entries': false }).rules).not.toHaveProperty([
+      'stoic-angular/max-directory-entries',
+    ]);
+  });
 
   it('enables no-declarable-http-client by default and allows opting out', () => {
     expect(defaults().rules).toHaveProperty(['stoic-angular/no-declarable-http-client'], 'error');
@@ -693,6 +726,9 @@ describe('defaults overrides types', () => {
     defaults({ 'no-else': false });
     defaults({ 'no-else': true });
     defaults({ 'max-function-lines': { maxLines: 8 }, 'no-nested-ternary': false });
+    defaults({ 'max-directory-entries': true });
+    defaults({ 'max-directory-entries': false });
+    defaults({ 'max-directory-entries': { maxEntries: 5 } });
     defaults({ 'no-else': false, 'max-function-lines': { maxLines: 8 } });
     defaults({ '@angular-eslint/prefer-signals': false });
     defaults({ '@angular-eslint/prefer-signals': true });
@@ -735,6 +771,10 @@ describe('defaults overrides types', () => {
     defaults({ '@angular-eslint/no-pipe-impure': {} });
     // @ts-expect-error maxLines must be a number
     defaults({ 'max-function-lines': { maxLines: 'eight' } });
+    // @ts-expect-error maxEntries must be a number
+    defaults({ 'max-directory-entries': { maxEntries: 'five' } });
+    // @ts-expect-error unknown option key
+    defaults({ 'max-directory-entries': { maxEntry: 5 } });
     // @ts-expect-error no-else has no options
     defaults({ 'no-else': {} });
   });
@@ -748,6 +788,9 @@ describe('defaults overrides types', () => {
     expectTypeOf<Overrides['no-else']>().toEqualTypeOf<boolean | undefined>();
     expectTypeOf<Overrides['max-function-lines']>().toEqualTypeOf<
       boolean | { maxLines?: number } | undefined
+    >();
+    expectTypeOf<Overrides['max-directory-entries']>().toEqualTypeOf<
+      boolean | { maxEntries?: number } | undefined
     >();
     expectTypeOf<Overrides['no-nested-ternary']>().toEqualTypeOf<boolean | undefined>();
     expectTypeOf<Overrides['@angular-eslint/prefer-signals']>().toEqualTypeOf<

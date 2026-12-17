@@ -69,6 +69,15 @@ describe('oxlint jsPlugins compatibility', () => {
     expect(reports).toHaveLength(1);
   });
 
+  it('reports max-directory-entries (context.filename and node:fs)', () => {
+    const reports = diagnostics.filter(
+      (d) =>
+        d.code === 'stoic-angular(max-directory-entries)' &&
+        d.filename.startsWith('fixtures/max-directory-entries/'),
+    );
+    expect(reports).toHaveLength(8);
+  });
+
   it('reports no-change-hooks for a component and a directive, but not a pipe', () => {
     const reports = diagnostics.filter(
       (d) =>

@@ -25,7 +25,7 @@ Everything in this repository and everything published from it is written in Eng
 
 ## Layout
 
-- `src/rules/<category>/`: one rule per file, with its spec next to it (currently `functions/`, `classes/`, `types/`, `angular/`, `template/` and `css/`)
+- `src/rules/<category>/`: one rule per file, with its spec next to it (currently `functions/`, `classes/`, `types/`, `angular/`, `structure/`, `template/` and `css/`)
 - `src/support/`: shared helpers; every rule is created through `createRule` in `create-rule.ts`
 - `src/plugin-rules.ts`: the plugin rules, split into `tsRules` (TypeScript rules), `templateRules` (template rules, in `src/rules/template/`) and `cssRules` (CSS rules, in `src/rules/css/`)
 - `src/index.ts`: the plugin object (`meta`, `rules`, `configure`, `defaults`, `templateDefaults`, and `cssDefaults`); `rules` holds `tsRules`, `templateRules` and `cssRules`
